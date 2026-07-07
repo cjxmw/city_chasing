@@ -1,0 +1,2924 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>地区追捕战 - 主持人控制台</title>
+<style>
+:root {
+    --bg-primary: #0d1117;
+    --bg-secondary: #161b22;
+    --bg-tertiary: #21262d;
+    --border-color: #30363d;
+    --text-primary: #e6edf3;
+    --text-secondary: #8b949e;
+    --accent-blue: #58a6ff;
+    --accent-green: #3fb950;
+    --accent-red: #f85149;
+    --accent-yellow: #d29922;
+    --accent-purple: #a371f7;
+    --accent-cyan: #56d4dd;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+.container { max-width: 1800px; margin: 0 auto; padding: 16px; }
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    background-color: var(--bg-secondary);
+    border-radius: 12px;
+    margin-bottom: 16px;
+    border: 1px solid var(--border-color);
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.header h1 {
+    font-size: 22px;
+    font-weight: 600;
+    background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+.game-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.btn-primary { background-color: var(--accent-blue); color: white; }
+.btn-secondary { background-color: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color); }
+.btn-success { background-color: var(--accent-green); color: white; }
+.btn-danger { background-color: var(--accent-red); color: white; }
+.btn-warning { background-color: var(--accent-yellow); color: var(--bg-primary); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.section {
+    background-color: var(--bg-secondary);
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    padding: 16px;
+    margin-bottom: 16px;
+}
+.section-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-color);
+}
+.game-settings { display: flex; gap: 24px; flex-wrap: wrap; align-items: center; }
+.setting-item { display: flex; flex-direction: column; gap: 4px; }
+.setting-item label { font-size: 14px; color: var(--text-secondary); }
+.setting-item input, .setting-item select {
+    padding: 8px 12px;
+    background-color: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-size: 14px;
+    min-width: 120px;
+}
+.players-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+}
+.player-card {
+    background-color: var(--bg-tertiary);
+    border-radius: 10px;
+    padding: 16px;
+    border: 1px solid var(--border-color);
+}
+.player-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+.player-name { font-size: 16px; font-weight: 600; color: var(--accent-blue); }
+.player-name-input {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--accent-blue);
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 4px 8px;
+    width: 140px;
+    outline: none;
+    transition: border-color 0.2s ease;
+}
+.player-name-input:focus { border-color: var(--accent-blue); }
+.player-name-input:hover { border-color: var(--accent-blue); }
+.status-badge {
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 500;
+}
+.status-safe { background-color: rgba(63, 185, 80, 0.2); color: var(--accent-green); }
+.status-caught { background-color: rgba(248, 81, 73, 0.2); color: var(--accent-red); }
+.status-arrived { background-color: rgba(163, 113, 247, 0.2); color: var(--accent-purple); }
+.status-frozen { background-color: rgba(86, 212, 221, 0.2); color: var(--accent-cyan); }
+.player-info {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+.info-item { display: flex; flex-direction: column; gap: 2px; }
+.info-item label { font-size: 12px; color: var(--text-secondary); }
+.info-item input {
+    padding: 6px 8px;
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    color: var(--text-primary);
+    font-size: 13px;
+    width: 100%;
+}
+.cards-section { margin-top: 12px; }
+.cards-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+.cards-header span { font-size: 13px; color: var(--text-secondary); }
+.cards-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 120px;
+    overflow-y: auto;
+    min-height: 30px;
+}
+.card-item {
+    padding: 4px 8px;
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    font-size: 12px;
+    cursor: pointer;
+}
+.card-item:hover { border-color: var(--accent-green); }
+.hunter-panel {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+}
+.hunter-info { display: flex; flex-direction: column; gap: 8px; }
+.hunter-info label { font-size: 13px; color: var(--text-secondary); }
+.hunter-info input {
+    padding: 8px 12px;
+    background-color: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-size: 14px;
+}
+.hunter-gold {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent-yellow);
+}
+.skills-section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+.skill-panel {
+    background-color: var(--bg-tertiary);
+    border-radius: 10px;
+    padding: 16px;
+}
+.skill-panel h3 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-color);
+}
+.skill-selector { display: flex; flex-direction: column; gap: 8px; }
+.skill-selector select {
+    padding: 10px 12px;
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-size: 14px;
+    cursor: pointer;
+}
+.skill-info {
+    padding: 12px;
+    background-color: var(--bg-primary);
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    min-height: 60px;
+}
+.battle-log {
+    max-height: 300px;
+    overflow-y: auto;
+    background-color: var(--bg-tertiary);
+    border-radius: 8px;
+    padding: 12px;
+}
+.log-item {
+    padding: 8px 12px;
+    margin-bottom: 4px;
+    border-radius: 4px;
+    font-size: 13px;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+}
+.log-timestamp { color: var(--text-secondary); font-size: 11px; white-space: nowrap; }
+.log-message { flex: 1; }
+.log-skill { background-color: rgba(88, 166, 255, 0.1); border-left: 3px solid var(--accent-blue); }
+.log-move { background-color: rgba(63, 185, 80, 0.1); border-left: 3px solid var(--accent-green); }
+.log-arrival { background-color: rgba(163, 113, 247, 0.1); border-left: 3px solid var(--accent-purple); }
+.log-caught { background-color: rgba(248, 81, 73, 0.1); border-left: 3px solid var(--accent-red); }
+.log-quiz { background-color: rgba(210, 153, 34, 0.1); border-left: 3px solid var(--accent-yellow); }
+.log-system { background-color: rgba(139, 148, 158, 0.1); border-left: 3px solid var(--text-secondary); }
+.modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+}
+.modal-overlay.show { opacity: 1; visibility: visible; }
+.modal {
+    background-color: var(--bg-secondary);
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    padding: 24px;
+    min-width: 400px;
+    max-width: 90%;
+}
+.modal-title { font-size: 18px; font-weight: 600; margin-bottom: 16px; }
+.modal-buttons { display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px; }
+.quiz-options { display: flex; flex-direction: column; gap: 12px; }
+.quiz-option {
+    padding: 12px 16px;
+    background-color: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    text-align: center;
+}
+.quiz-option:hover { border-color: var(--accent-blue); }
+.turn-indicator {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 16px;
+    background-color: rgba(88, 166, 255, 0.1);
+    border-radius: 6px;
+    margin-bottom: 12px;
+}
+.turn-indicator span { font-size: 14px; color: var(--accent-blue); font-weight: 600; }
+.turn-number { font-size: 24px; font-weight: 700; color: var(--text-primary); }
+.special-round {
+    padding: 4px 8px;
+    background-color: var(--accent-yellow);
+    color: var(--bg-primary);
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.treasure-count { color: var(--accent-yellow); font-size: 12px; }
+.progress-bar {
+    height: 4px;
+    background-color: var(--bg-primary);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 4px;
+}
+.progress-fill { height: 100%; background-color: var(--accent-green); border-radius: 2px; }
+.bomb-indicator {
+    display: inline-block;
+    padding: 2px 6px;
+    background-color: rgba(248, 81, 73, 0.2);
+    color: var(--accent-red);
+    border-radius: 4px;
+    font-size: 12px;
+    margin-top: 4px;
+}
+.forbidden-cities {
+    margin-top: 12px;
+    padding: 8px;
+    background-color: rgba(248, 81, 73, 0.1);
+    border-radius: 4px;
+}
+.forbidden-cities h4 { font-size: 12px; color: var(--accent-red); margin-bottom: 4px; }
+.forbidden-city-tag {
+    display: inline-block;
+    padding: 2px 6px;
+    background-color: var(--accent-red);
+    color: white;
+    border-radius: 2px;
+    font-size: 11px;
+    margin-right: 4px;
+    margin-bottom: 4px;
+}
+.search-input {
+    padding: 8px 12px;
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    color: var(--text-primary);
+    font-size: 13px;
+    width: 100%;
+    margin-bottom: 8px;
+}
+.save-slots {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 300px;
+    overflow-y: auto;
+}
+.save-slot {
+    padding: 12px;
+    background-color: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    cursor: pointer;
+}
+.save-slot:hover { border-color: var(--accent-blue); }
+.save-info { display: flex; justify-content: space-between; align-items: center; }
+.save-name { font-size: 14px; font-weight: 500; }
+.save-date { font-size: 12px; color: var(--text-secondary); }
+.save-meta { margin-top: 4px; font-size: 12px; color: var(--text-secondary); }
+@media (max-width: 768px) {
+    .header { flex-direction: column; text-align: center; }
+    .game-controls { justify-content: center; }
+    .skills-section { grid-template-columns: 1fr; }
+    .players-grid { grid-template-columns: 1fr; }
+    .player-info { grid-template-columns: 1fr; }
+    .modal { min-width: 90%; padding: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>地区追捕战 - 主持人控制台</h1>
+        <div class="game-controls">
+            <button class="btn btn-primary" id="btnNextTurn">下一回合</button>
+            <button class="btn btn-secondary" id="btnShowQuiz">答题</button>
+            <button class="btn btn-warning" id="btnReset">重置数据</button>
+            <button class="btn btn-secondary" id="btnSave">保存存档</button>
+            <button class="btn btn-secondary" id="btnLoad">读取存档</button>
+            <button class="btn btn-secondary" id="btnUndo">撤销上轮</button>
+            <button class="btn btn-secondary" id="btnRedo">读取下轮</button>
+            <button class="btn btn-danger" id="btnUndoSkill">撤销技能</button>
+        </div>
+    </div>
+    <div class="turn-indicator">
+        <span>当前回合:</span>
+        <span class="turn-number" id="currentTurn">1</span>
+        <span id="roundType"></span>
+    </div>
+    <div class="section">
+        <div class="section-title">游戏设置</div>
+        <div class="game-settings">
+            <div class="setting-item">
+                <label>总人数 (3-6人)</label>
+                <input type="number" id="totalPlayers" value="4" min="3" max="6">
+            </div>
+            <div class="setting-item">
+                <label>终点大区</label>
+                <select id="endRegion">
+                    <option value="华东">华东地区</option>
+                    <option value="华北">华北地区</option>
+                    <option value="华南">华南地区</option>
+                    <option value="华中">华中地区</option>
+                    <option value="西南">西南地区</option>
+                    <option value="西北">西北地区</option>
+                    <option value="东北">东北地区</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    <div class="section">
+        <div class="section-title">玩家信息</div>
+        <div class="players-grid" id="playersGrid"></div>
+    </div>
+    <div class="section">
+        <div class="section-title">抓捕者信息</div>
+        <div class="hunter-panel">
+            <div class="hunter-info">
+                <label>抓捕者名称</label>
+                <input type="text" id="hunterName" value="抓捕者">
+            </div>
+            <div class="hunter-info">
+                <label>起点位置</label>
+                <input type="text" id="hunterStart" readonly>
+            </div>
+            <div class="hunter-info">
+                <label>上一轮位置</label>
+                <input type="text" id="hunterPrevious" data-field="previousLocation">
+            </div>
+            <div class="hunter-info">
+                <label>当前位置</label>
+                <input type="text" id="hunterLocation" data-field="currentLocation" data-action="selectHunterAdjacentCity" value="">
+            </div>
+            <div class="hunter-gold">
+                <span>💰</span>
+                <input type="number" id="hunterGoldInput" value="0" min="0" style="width:80px; background:var(--bg-tertiary); border:1px solid var(--border-color); border-radius:4px; color:var(--accent-yellow); font-size:18px; font-weight:700; padding:4px 8px;">
+                <span>金币</span>
+            </div>
+        </div>
+        <div class="forbidden-cities" id="forbiddenCities">
+            <h4>禁区</h4>
+            <div id="forbiddenCityTags">暂无禁区</div>
+        </div>
+    </div>
+    <div class="section">
+        <div class="section-title">技能列表</div>
+        <div class="skills-section">
+            <div class="skill-panel">
+                <h3>玩家技能卡</h3>
+                <div class="skill-selector">
+                    <select id="playerUserSelect"><option value="">选择使用者</option></select>
+                    <div class="skill-info" id="playerCardsDisplay">请先选择使用者</div>
+                    <select id="playerSkillSelect">
+                        <option value="">选择技能卡</option>
+                        <option value="1">乘船卡</option>
+                        <option value="2">撤退卡</option>
+                        <option value="3">透视卡</option>
+                        <option value="4">互通卡</option>
+                        <option value="5">双倍卡</option>
+                        <option value="6">传送卡</option>
+                        <option value="7">清除卡</option>
+                    </select>
+                    <div class="skill-info" id="playerSkillInfo">请选择技能卡查看详情</div>
+                    <div id="playerTargetArea">
+                        <label id="playerTargetLabel" style="font-size:13px; color:var(--text-secondary); margin-bottom:4px; display:block;">目标玩家</label>
+                        <select id="playerTargetSelect"><option value="">选择目标玩家</option></select>
+                        <input type="text" id="playerCityInput" placeholder="或输入城市名称..." class="search-input" style="margin-top:8px; display:none;">
+                        <select id="playerCitySelect" style="margin-top:8px; display:none; padding:10px 12px; background-color:var(--bg-tertiary); border:1px solid var(--border-color); border-radius:6px; color:var(--text-primary); font-size:14px; cursor:pointer; width:100%;">
+                            <option value="">选择目标城市</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-success" id="btnUsePlayerSkill">使用技能</button>
+                </div>
+            </div>
+            <div class="skill-panel">
+                <h3>抓捕者金币技能</h3>
+                <div class="skill-selector">
+                    <select id="hunterSkillSelect">
+                        <option value="">选择技能</option>
+                        <option value="1">位置侦察 (1金币)</option>
+                        <option value="2">设立禁区 (1金币)</option>
+                        <option value="3">开通航道 (1金币)</option>
+                        <option value="4">终点侦察 (3金币)</option>
+                        <option value="5">封锁宝藏 (4金币)</option>
+                        <option value="6">冰封囚禁 (5金币)</option>
+                        <option value="7">布置陷阱 (6金币)</option>
+                        <option value="8">瞬间转移 (7金币)</option>
+                        <option value="9">经济制裁 (8金币)</option>
+                        <option value="10">位置互换 (8金币)</option>
+                        <option value="11">终点篡改 (10金币)</option>
+                        <option value="12">放置炸弹 (12金币)</option>
+                    </select>
+                    <div class="skill-info" id="hunterSkillInfo">请选择技能查看详情</div>
+                    <div id="hunterTargetArea">
+                        <label id="hunterTargetLabel" style="font-size:13px; color:var(--text-secondary); margin-bottom:4px; display:block;">目标玩家</label>
+                        <select id="hunterTargetSelect"><option value="">选择目标玩家</option></select>
+                        <select id="hunterTargetSelect2" style="margin-top:8px; display:none; padding:10px 12px; background-color:var(--bg-tertiary); border:1px solid var(--border-color); border-radius:6px; color:var(--text-primary); font-size:14px; cursor:pointer; width:100%;">
+                            <option value="">选择第二个目标玩家</option>
+                        </select>
+                        <input type="text" id="hunterCityInput" placeholder="输入城市名称..." class="search-input" style="margin-top:8px; display:none;">
+                        <select id="hunterProvinceSelect" style="margin-top:8px; display:none; padding:10px 12px; background-color:var(--bg-tertiary); border:1px solid var(--border-color); border-radius:6px; color:var(--text-primary); font-size:14px; cursor:pointer; width:100%;">
+                            <option value="">选择目标省份</option>
+                            <option value="北京市">北京市</option>
+                            <option value="天津市">天津市</option>
+                            <option value="河北省">河北省</option>
+                            <option value="山西省">山西省</option>
+                            <option value="内蒙古自治区">内蒙古自治区</option>
+                            <option value="辽宁省">辽宁省</option>
+                            <option value="吉林省">吉林省</option>
+                            <option value="黑龙江省">黑龙江省</option>
+                            <option value="上海市">上海市</option>
+                            <option value="江苏省">江苏省</option>
+                            <option value="浙江省">浙江省</option>
+                            <option value="安徽省">安徽省</option>
+                            <option value="福建省">福建省</option>
+                            <option value="江西省">江西省</option>
+                            <option value="山东省">山东省</option>
+                            <option value="河南省">河南省</option>
+                            <option value="湖北省">湖北省</option>
+                            <option value="湖南省">湖南省</option>
+                            <option value="广东省">广东省</option>
+                            <option value="广西壮族自治区">广西壮族自治区</option>
+                            <option value="海南省">海南省</option>
+                            <option value="重庆市">重庆市</option>
+                            <option value="四川省">四川省</option>
+                            <option value="贵州省">贵州省</option>
+                            <option value="云南省">云南省</option>
+                            <option value="西藏自治区">西藏自治区</option>
+                            <option value="陕西省">陕西省</option>
+                            <option value="甘肃省">甘肃省</option>
+                            <option value="青海省">青海省</option>
+                            <option value="宁夏回族自治区">宁夏回族自治区</option>
+                            <option value="新疆维吾尔自治区">新疆维吾尔自治区</option>
+                            <option value="香港特别行政区">香港特别行政区</option>
+                            <option value="澳门特别行政区">澳门特别行政区</option>
+                            <option value="台湾省">台湾省</option>
+                        </select>
+                        <select id="hunterNewEndSelect" style="margin-top:8px; display:none; padding:10px 12px; background-color:var(--bg-tertiary); border:1px solid var(--border-color); border-radius:6px; color:var(--text-primary); font-size:14px; cursor:pointer; width:100%;">
+                            <option value="">选择新终点城市</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-danger" id="btnUseHunterSkill">施放技能</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="section" id="linkStateSection" style="display: none;">
+        <div class="section-title" style="color: var(--accent-purple);">🔗 互通状态</div>
+        <div id="linkStateContent" style="padding: 12px; background-color: var(--bg-tertiary); border-radius: 8px;">
+        </div>
+        <div style="display: flex; gap: 12px; margin-top: 12px;">
+            <button class="btn btn-success" id="btnSwapPosition">互换位置</button>
+            <button class="btn btn-secondary" id="btnCancelLink">取消互通</button>
+        </div>
+    </div>
+    <div class="section">
+        <div class="section-title">战斗日志</div>
+        <div class="battle-log" id="battleLog"></div>
+    </div>
+</div>
+<div class="modal-overlay" id="quizModal">
+    <div class="modal">
+        <div class="modal-title">答题环节</div>
+        <p id="quizPlayerInfo" style="margin-bottom: 16px; color: var(--text-primary); line-height: 1.6;"></p>
+        <div class="quiz-options">
+            <div class="quiz-option" id="quizCorrect">答对 ✓</div>
+            <div class="quiz-option" id="quizWrong">答错 ✗</div>
+        </div>
+        <div class="modal-buttons">
+            <button class="btn btn-secondary" id="btnCloseQuiz">关闭</button>
+        </div>
+    </div>
+</div>
+<div class="modal-overlay" id="cardChooserModal">
+    <div class="modal">
+        <div class="modal-title">自选卡牌</div>
+        <p id="cardChooserInfo" style="margin-bottom: 12px; color: var(--text-secondary);"></p>
+        <div class="save-slots" id="cardChooserList"></div>
+        <div class="modal-buttons">
+            <button class="btn btn-secondary" id="btnCloseCardChooser">取消</button>
+        </div>
+    </div>
+</div>
+<div class="modal-overlay" id="finalScoreModal">
+    <div class="modal" style="min-width: 600px;">
+        <div class="modal-title">最终成绩公布</div>
+        <div id="finalScoreContent"></div>
+        <div class="modal-buttons">
+            <button class="btn btn-primary" id="btnCloseFinalScore">关闭</button>
+        </div>
+    </div>
+</div>
+<div class="modal-overlay" id="saveModal">
+    <div class="modal">
+        <div class="modal-title">保存存档</div>
+        <input type="text" id="saveName" placeholder="输入存档名称" class="search-input">
+        <div class="save-slots" id="saveSlots"></div>
+        <div class="modal-buttons">
+            <button class="btn btn-secondary" id="btnCloseSave">取消</button>
+            <button class="btn btn-success" id="btnConfirmSave">保存</button>
+        </div>
+    </div>
+</div>
+<div class="modal-overlay" id="loadModal">
+    <div class="modal">
+        <div class="modal-title">读取存档</div>
+        <div class="save-slots" id="loadSlots"></div>
+        <div class="modal-buttons">
+            <button class="btn btn-secondary" id="btnCloseLoad">取消</button>
+            <button class="btn btn-primary" id="btnConfirmLoad">读取</button>
+        </div>
+    </div>
+</div>
+<div class="modal-overlay" id="citySelectModal">
+    <div class="modal">
+        <div class="modal-title">选择城市</div>
+        <input type="text" id="citySearch" placeholder="搜索城市..." class="search-input">
+        <div class="save-slots" id="cityList"></div>
+        <div class="modal-buttons">
+            <button class="btn btn-secondary" id="btnCloseCitySelect">取消</button>
+        </div>
+    </div>
+</div>
+<div class="modal-overlay" id="adjacentCityModal">
+    <div class="modal">
+        <div class="modal-title" id="adjacentModalTitle">选择相邻城市</div>
+        <div id="adjacentCityList" style="max-height: 300px; overflow-y: auto;"></div>
+        <div class="modal-buttons">
+            <button class="btn btn-secondary" id="btnCloseAdjacentCity">取消</button>
+        </div>
+    </div>
+</div>
+<script>
+var REGIONS = {
+    '华北': ['北京市','天津市','石家庄市','唐山市','秦皇岛市','邯郸市','邢台市','保定市','张家口市','承德市','沧州市','廊坊市','衡水市','太原市','大同市','阳泉市','长治市','晋城市','朔州市','晋中市','运城市','忻州市','临汾市','吕梁市','呼和浩特市','包头市','乌海市','赤峰市','通辽市','鄂尔多斯市','呼伦贝尔市','巴彦淖尔市','乌兰察布市'],
+    '东北': ['沈阳市','大连市','鞍山市','抚顺市','本溪市','丹东市','锦州市','营口市','阜新市','辽阳市','盘锦市','铁岭市','朝阳市','葫芦岛市','长春市','吉林市','四平市','辽源市','通化市','白山市','松原市','白城市','哈尔滨市','齐齐哈尔市','鸡西市','鹤岗市','双鸭山市','大庆市','伊春市','佳木斯市','七台河市','牡丹江市','黑河市','绥化市'],
+    '华东': ['上海市','南京市','无锡市','徐州市','常州市','苏州市','南通市','连云港市','淮安市','盐城市','扬州市','镇江市','泰州市','宿迁市','杭州市','宁波市','温州市','嘉兴市','湖州市','绍兴市','金华市','衢州市','舟山市','台州市','丽水市','合肥市','芜湖市','蚌埠市','淮南市','马鞍山市','淮北市','铜陵市','安庆市','黄山市'],
+    '华中': ['郑州市','开封市','洛阳市','平顶山市','安阳市','鹤壁市','新乡市','焦作市','濮阳市','许昌市','漯河市','三门峡市','南阳市','商丘市','信阳市','周口市','驻马店市','武汉市','黄石市','十堰市','宜昌市','襄阳市','鄂州市','荆门市','孝感市','荆州市','黄冈市','咸宁市','随州市','长沙市','株洲市','湘潭市','衡阳市'],
+    '华南': ['广州市','韶关市','深圳市','珠海市','汕头市','佛山市','江门市','湛江市','茂名市','肇庆市','惠州市','梅州市','汕尾市','河源市','阳江市','清远市','东莞市','中山市','潮州市','揭阳市','云浮市','南宁市','柳州市','桂林市','梧州市','北海市','防城港市','钦州市','贵港市','玉林市','海口市','三亚市','三沙市','儋州市'],
+    '西南': ['重庆市','成都市','自贡市','攀枝花市','泸州市','德阳市','绵阳市','广元市','遂宁市','内江市','乐山市','南充市','眉山市','宜宾市','广安市','达州市','雅安市','巴中市','资阳市','贵阳市','六盘水市','遵义市','安顺市','毕节市','铜仁市','昆明市','曲靖市','玉溪市','保山市','昭通市','丽江市','普洱市','临沧市'],
+    '西北': ['西安市','铜川市','宝鸡市','咸阳市','渭南市','延安市','汉中市','榆林市','安康市','商洛市','兰州市','嘉峪关市','金昌市','白银市','天水市','武威市','张掖市','平凉市','酒泉市','庆阳市','定西市','陇南市','西宁市','海东市','银川市','石嘴山市','吴忠市','固原市','中卫市','乌鲁木齐市','克拉玛依市','吐鲁番市','哈密市']
+};
+
+var ADJACENT_CITIES = {
+    '七台河市': ['佳木斯市', '双鸭山市', '哈尔滨市', '牡丹江市', '鸡西市'],
+    '万宁市': ['琼中县', '琼海市', '陵水县'],
+    '三亚市': ['三沙市', '乐东县', '保亭县', '陵水县'],
+    '三明市': ['南平市', '泉州市', '龙岩市'],
+    '三沙市': ['三亚市'],
+    '三门峡市': ['南阳市', '洛阳市', '渭南市', '运城市'],
+    '上海市': ['南通市', '嘉兴市', '湖州市', '苏州市'],
+    '上饶市': ['南平市', '南昌市', '抚州市', '景德镇市', '衢州市', '金华市', '鹰潭市', '黄山市'],
+    '东方市': ['乐东县', '昌江县', '白沙县'],
+    '东莞市': ['广州市', '惠州市', '深圳市', '香港', '香港特别行政区'],
+    '东营市': ['淄博市', '滨州市', '潍坊市'],
+    '中卫市': ['吴忠市', '固原市', '白银市', '银川市', '阿拉善盟'],
+    '中山市': ['佛山市', '广州市', '江门市', '澳门', '澳门特别行政区', '珠海市'],
+    '临夏州': ['兰州市', '定西市', '甘南州'],
+    '临汾市': ['吕梁市', '晋中市', '渭南市', '运城市', '长治市'],
+    '临沂市': ['日照市', '枣庄市', '泰安市', '济宁市', '潍坊市', '连云港市'],
+    '临沧市': ['保山市', '大理州', '德宏州', '普洱市', '西双版纳州'],
+    '临高县': ['儋州市', '澄迈县'],
+    '丹东市': ['大连市', '本溪市', '通化市', '白山市'],
+    '丽水市': ['南平市', '台州市', '宁德市', '温州市', '衢州市', '金华市'],
+    '丽江市': ['凉山州', '大理州', '攀枝花市', '楚雄州', '迪庆州'],
+    '乌兰察布市': ['包头市', '呼和浩特市', '大同市', '巴彦淖尔市', '张家口市', '锡林郭勒盟'],
+    '乌海市': ['包头市', '巴彦淖尔市', '石嘴山市', '鄂尔多斯市', '阿拉善盟'],
+    '乌鲁木齐市': ['吐鲁番市', '昌吉州'],
+    '乐东县': ['三亚市', '东方市', '五指山市', '保亭县', '昌江县', '白沙县'],
+    '乐山市': ['凉山州', '宜宾市', '成都市', '眉山市', '自贡市', '雅安市'],
+    '九江市': ['南昌市', '咸宁市', '安庆市', '岳阳市', '景德镇市', '池州市', '黄冈市', '黄石市', '黄山市'],
+    '云林县': ['南投县', '嘉义县', '彰化县'],
+    '云浮市': ['梧州市', '玉林市', '肇庆市', '阳江市'],
+    '五指山市': ['乐东县', '保亭县', '琼中县', '白沙县'],
+    '亳州市': ['周口市', '商丘市', '宿州市', '宿迁市', '淮北市', '阜阳市'],
+    '仙桃市': ['天门市', '武汉市', '潜江市'],
+    '伊春市': ['佳木斯市', '绥化市', '鹤岗市', '黑河市', '双鸭山市', '哈尔滨市'],
+    '伊犁州': ['博尔塔拉州', '塔城地区', '巴音郭楞州', '阿克苏地区'],
+    '佛山市': ['中山市', '广州市', '江门市', '清远市', '肇庆市'],
+    '佳木斯市': ['七台河市', '伊春市', '双鸭山市', '鹤岗市', '哈尔滨市', '绥化市'],
+    '保亭县': ['三亚市', '乐东县', '五指山市', '琼中县', '陵水县'],
+    '保定市': ['北京市', '廊坊市', '张家口市', '石家庄市', '衡水市', '雄安新区'],
+    '保山市': ['临沧市', '大理州', '德宏州'],
+    '信阳市': ['六安市', '南阳市', '孝感市', '随州市', '驻马店市', '黄冈市'],
+    '儋州市': ['临高县', '昌江县', '澄迈县', '白沙县'],
+    '克孜勒苏州': ['喀什地区', '阿克苏地区'],
+    '克拉玛依市': ['塔城地区', '昌吉州', '石河子市'],
+    '六安市': ['信阳市', '合肥市', '安庆市', '淮南市', '阜阳市', '黄冈市'],
+    '六盘水市': ['安顺市', '曲靖市', '毕节市', '黔西南州'],
+    '兰州市': ['临夏州', '定西市', '武威市', '海东市', '白银市'],
+    '兴安盟': ['呼伦贝尔市', '白城市', '通辽市', '齐齐哈尔市', '赤峰市'],
+    '内江市': ['成都市', '泸州市', '眉山市', '自贡市', '资阳市', '遂宁市', '重庆市'],
+    '凉山州': ['丽江市', '乐山市', '宜宾市', '攀枝花市', '昭通市', '甘孜州', '雅安市', '楚雄州'],
+    '包头市': ['乌兰察布市', '乌海市', '呼和浩特市', '巴彦淖尔市', '鄂尔多斯市'],
+    '北京市': ['保定市', '天津市', '廊坊市', '张家口市', '承德市'],
+    '北海市': ['湛江市', '玉林市', '钦州市', '防城港市'],
+    '十堰市': ['商洛市', '安康市', '汉中市', '神农架林区', '襄阳市'],
+    '南京市': ['宣城市', '常州市', '扬州市', '滁州市', '镇江市', '马鞍山市'],
+    '南充市': ['巴中市', '广元市', '广安市', '绵阳市', '达州市', '遂宁市', '重庆市'],
+    '南宁市': ['崇左市', '来宾市', '柳州市', '河池市', '百色市', '贵港市', '钦州市', '防城港市'],
+    '南平市': ['三明市', '上饶市', '丽水市', '宁德市', '福州市', '衢州市'],
+    '南投县': ['云林县', '台中市', '嘉义县', '彰化县', '花莲县'],
+    '南昌市': ['上饶市', '九江市', '宜春市', '抚州市', '新余市', '景德镇市'],
+    '南通市': ['上海市', '泰州市', '盐城市', '苏州市'],
+    '南阳市': ['三门峡市', '信阳市', '商洛市', '平顶山市', '襄阳市', '驻马店市'],
+    '博尔塔拉州': ['伊犁州', '昌吉州'],
+    '厦门市': ['泉州市', '漳州市', '金门县'],
+    '双鸭山市': ['七台河市', '佳木斯市', '鸡西市', '伊春市', '鹤岗市'],
+    '台东县': ['屏东县', '花莲县'],
+    '台中市': ['南投县', '彰化县', '苗栗县'],
+    '台北市': ['新北市', '桃园市'],
+    '台南市': ['嘉义县', '屏东县', '高雄市'],
+    '台州市': ['丽水市', '宁德市', '宁波市', '温州市', '绍兴市', '金华市'],
+    '合肥市': ['六安市', '淮南市', '滁州市', '芜湖市', '蚌埠市', '铜陵市', '马鞍山市'],
+    '吉安市': ['宜春市', '抚州市', '新余市', '萍乡市', '赣州市'],
+    '吉林市': ['四平市', '延边州', '白山市', '辽源市', '通化市', '长春市'],
+    '吐鲁番市': ['乌鲁木齐市', '哈密市', '巴音郭楞州', '昌吉州'],
+    '吕梁市': ['临汾市', '太原市', '忻州市', '晋中市'],
+    '吴忠市': ['中卫市', '固原市', '庆阳市', '鄂尔多斯市', '银川市', '阿拉善盟'],
+    '周口市': ['亳州市', '商丘市', '开封市', '漯河市', '许昌市', '阜阳市', '驻马店市'],
+    '呼伦贝尔市': ['兴安盟', '大兴安岭地区', '齐齐哈尔市', '黑河市', '锡林郭勒盟'],
+    '呼和浩特市': ['乌兰察布市', '包头市', '忻州市', '鄂尔多斯市', '巴彦淖尔市'],
+    '和田地区': ['喀什地区', '巴音郭楞州', '阿克苏地区', '阿里地区'],
+    '咸宁市': ['九江市', '岳阳市', '武汉市', '荆州市'],
+    '咸阳市': ['宝鸡市', '平凉市', '渭南市', '西安市', '铜川市'],
+    '哈密市': ['吐鲁番市', '巴音郭楞州', '酒泉市', '昌吉州'],
+    '哈尔滨市': ['七台河市', '大庆市', '牡丹江市', '绥化市', '佳木斯市', '长春市', '松原市', '延边州', '伊春市'],
+    '唐山市': ['天津市', '廊坊市', '承德市', '秦皇岛市'],
+    '商丘市': ['亳州市', '周口市', '宿州市', '开封市', '徐州市', '济宁市', '菏泽市'],
+    '商洛市': ['十堰市', '南阳市', '安康市', '渭南市', '西安市'],
+    '喀什地区': ['克孜勒苏州', '和田地区', '阿克苏地区', '阿里地区'],
+    '嘉义县': ['云林县', '南投县', '台南市', '嘉义市', '澎湖县'],
+    '嘉义市': ['嘉义县'],
+    '嘉兴市': ['上海市', '无锡市', '杭州市', '湖州市', '苏州市'],
+    '嘉峪关市': ['酒泉市'],
+    '四平市': ['吉林市', '辽源市', '铁岭市', '长春市', '沈阳市', '通辽市', '松原市'],
+    '固原市': ['中卫市', '吴忠市', '平凉市', '庆阳市'],
+    '基隆市': ['宜兰县', '新北市'],
+    '塔城地区': ['伊犁州', '克拉玛依市', '昌吉州', '阿勒泰地区'],
+    '大兴安岭地区': ['呼伦贝尔市', '黑河市', '齐齐哈尔市'],
+    '大同市': ['乌兰察布市', '太原市', '张家口市', '忻州市', '朔州市'],
+    '大庆市': ['哈尔滨市', '松原市', '绥化市', '齐齐哈尔市', '白城市'],
+    '大理州': ['临沧市', '丽江市', '保山市', '怒江州', '楚雄州', '迪庆州', '普洱市'],
+    '大连市': ['丹东市', '营口市', '鞍山市'],
+    '天水市': ['定西市', '宝鸡市', '平凉市', '陇南市'],
+    '天津市': ['北京市', '唐山市', '廊坊市', '沧州市'],
+    '天门市': ['仙桃市', '孝感市', '武汉市', '荆门市'],
+    '太原市': ['吕梁市', '大同市', '忻州市', '晋中市', '长治市', '阳泉市'],
+    '威海市': ['烟台市'],
+    '娄底市': ['株洲市', '湘潭市', '益阳市', '衡阳市', '邵阳市', '长沙市'],
+    '孝感市': ['信阳市', '天门市', '武汉市', '随州市', '黄冈市'],
+    '宁德市': ['丽水市', '南平市', '台州市', '温州市', '福州市'],
+    '宁波市': ['台州市', '绍兴市', '舟山市'],
+    '安庆市': ['九江市', '六安市', '池州市', '铜陵市', '黄冈市', '黄山市'],
+    '安康市': ['十堰市', '商洛市', '汉中市', '达州市'],
+    '安阳市': ['濮阳市', '邯郸市', '长治市', '鹤壁市'],
+    '安顺市': ['六盘水市', '毕节市', '贵阳市', '黔西南州'],
+    '定安县': ['屯昌县', '海口市', '琼海市'],
+    '定西市': ['临夏州', '兰州市', '天水市', '平凉市', '白银市', '陇南市'],
+    '宜兰县': ['基隆市', '新北市', '花莲县'],
+    '宜宾市': ['乐山市', '凉山州', '昭通市', '毕节市', '泸州市', '自贡市', '重庆市'],
+    '宜昌市': ['恩施州', '神农架林区', '荆州市', '荆门市'],
+    '宜春市': ['南昌市', '吉安市', '新余市', '萍乡市'],
+    '宝鸡市': ['咸阳市', '天水市', '平凉市', '汉中市', '西安市'],
+    '宣城市': ['南京市', '常州市', '杭州市', '池州市', '湖州市', '芜湖市', '马鞍山市', '黄山市'],
+    '宿州市': ['亳州市', '商丘市', '宿迁市', '徐州市', '淮北市', '滁州市', '蚌埠市'],
+    '宿迁市': ['亳州市', '宿州市', '徐州市', '淮安市', '蚌埠市', '连云港市'],
+    '屏东县': ['台东县', '台南市', '高雄市'],
+    '屯昌县': ['定安县', '澄迈县', '琼中县', '琼海市'],
+    '山南市': ['拉萨市', '日喀则市', '林芝市'],
+    '岳阳市': ['九江市', '咸宁市', '常德市', '益阳市', '长沙市'],
+    '崇左市': ['南宁市', '百色市', '钦州市'],
+    '巴中市': ['南充市', '广元市', '汉中市', '达州市', '重庆市'],
+    '巴彦淖尔市': ['乌兰察布市', '乌海市', '包头市', '鄂尔多斯市', '银川市', '阿拉善盟', '呼和浩特市'],
+    '巴音郭楞州': ['伊犁州', '吐鲁番市', '和田地区', '哈密市', '阿克苏地区', '海西州'],
+    '常州市': ['南京市', '宣城市', '无锡市', '苏州市', '镇江市'],
+    '常德市': ['岳阳市', '张家界市', '怀化市', '湘西州', '益阳市'],
+    '平凉市': ['咸阳市', '固原市', '天水市', '定西市', '宝鸡市', '庆阳市'],
+    '平顶山市': ['南阳市', '洛阳市', '漯河市', '许昌市', '驻马店市'],
+    '广元市': ['南充市', '巴中市', '汉中市', '绵阳市', '达州市', '陇南市'],
+    '广安市': ['南充市', '达州市', '重庆市'],
+    '广州市': ['东莞市', '中山市', '佛山市', '清远市', '肇庆市', '惠州市', '香港', '香港特别行政区'],
+    '庆阳市': ['吴忠市', '固原市', '平凉市', '延安市'],
+    '廊坊市': ['保定市', '北京市', '唐山市', '天津市', '沧州市', '雄安新区'],
+    '延安市': ['庆阳市', '榆林市', '渭南市', '铜川市'],
+    '延边州': ['吉林市', '牡丹江市', '白山市', '鸡西市', '通化市', '哈尔滨市'],
+    '开封市': ['周口市', '商丘市', '新乡市', '菏泽市', '郑州市'],
+    '张家口市': ['乌兰察布市', '保定市', '北京市', '大同市', '承德市', '锡林郭勒盟'],
+    '张家界市': ['常德市', '怀化市', '恩施州', '湘西州'],
+    '张掖市': ['武威市', '酒泉市', '金昌市', '阿拉善盟', '海北州'],
+    '彰化县': ['云林县', '南投县', '台中市'],
+    '徐州市': ['商丘市', '宿州市', '宿迁市', '枣庄市', '济宁市', '淮北市', '连云港市'],
+    '德宏州': ['临沧市', '保山市'],
+    '德州市': ['沧州市', '济南市', '滨州市', '聊城市', '衡水市'],
+    '德阳市': ['成都市', '绵阳市', '资阳市', '遂宁市'],
+    '忻州市': ['吕梁市', '呼和浩特市', '大同市', '太原市', '晋中市', '朔州市', '榆林市', '鄂尔多斯市'],
+    '怀化市': ['常德市', '张家界市', '湘西州', '邵阳市', '铜仁市', '黔东南州'],
+    '怒江州': ['大理州', '林芝市', '迪庆州'],
+    '恩施州': ['宜昌市', '张家界市', '湘西州'],
+    '惠州市': ['东莞市', '汕尾市', '河源市', '深圳市', '广州市'],
+    '成都市': ['乐山市', '内江市', '德阳市', '甘孜州', '眉山市', '绵阳市', '资阳市', '重庆市', '阿坝州', '雅安市', '遂宁市'],
+    '扬州市': ['南京市', '泰州市', '淮安市', '滁州市', '镇江市'],
+    '承德市': ['北京市', '唐山市', '张家口市', '秦皇岛市', '赤峰市', '锡林郭勒盟'],
+    '抚州市': ['上饶市', '南昌市', '吉安市', '赣州市', '鹰潭市'],
+    '抚顺市': ['本溪市', '沈阳市', '铁岭市'],
+    '拉萨市': ['山南市', '日喀则市', '林芝市', '那曲市'],
+    '揭阳市': ['梅州市', '汕头市', '汕尾市', '潮州市'],
+    '攀枝花市': ['丽江市', '凉山州', '楚雄州'],
+    '文山州': ['百色市', '红河州', '黔西南州', '曲靖市'],
+    '文昌市': ['海口市', '琼海市'],
+    '新乡市': ['开封市', '焦作市', '郑州市', '鹤壁市'],
+    '新余市': ['南昌市', '吉安市', '宜春市'],
+    '新北市': ['台北市', '基隆市', '宜兰县', '桃园市'],
+    '新竹县': ['新竹市', '桃园市', '苗栗县'],
+    '新竹市': ['新竹县'],
+    '无锡市': ['嘉兴市', '常州市', '苏州市', '镇江市'],
+    '日喀则市': ['山南市', '拉萨市', '那曲市', '阿里地区'],
+    '日照市': ['临沂市', '连云港市', '青岛市'],
+    '昆明市': ['曲靖市', '楚雄州', '玉溪市', '红河州', '昭通市'],
+    '昌吉州': ['乌鲁木齐市', '克拉玛依市', '博尔塔拉州', '塔城地区', '石河子市', '阿勒泰地区', '吐鲁番市', '哈密市'],
+    '昌江县': ['东方市', '乐东县', '儋州市'],
+    '昌都市': ['林芝市', '玉树州', '甘孜州', '迪庆州', '那曲市'],
+    '昭通市': ['凉山州', '宜宾市', '曲靖市', '毕节市', '昆明市', '泸州市'],
+    '晋中市': ['临汾市', '吕梁市', '太原市', '忻州市', '运城市', '长治市', '阳泉市'],
+    '晋城市': ['洛阳市', '济源市', '焦作市', '长治市'],
+    '普洱市': ['临沧市', '玉溪市', '红河州', '西双版纳州', '大理州', '楚雄州'],
+    '景德镇市': ['上饶市', '九江市', '南昌市', '鹰潭市', '黄山市'],
+    '曲靖市': ['六盘水市', '昆明市', '昭通市', '楚雄州', '毕节市', '红河州', '黔西南州', '文山州'],
+    '朔州市': ['大同市', '忻州市', '鄂尔多斯市'],
+    '朝阳市': ['葫芦岛市', '赤峰市', '锦州市', '阜新市', '通辽市'],
+    '本溪市': ['丹东市', '抚顺市', '沈阳市', '辽阳市', '鞍山市'],
+    '来宾市': ['南宁市', '柳州市', '河池市', '贵港市'],
+    '杭州市': ['嘉兴市', '宣城市', '湖州市', '绍兴市', '衢州市', '金华市', '黄山市'],
+    '松原市': ['大庆市', '白城市', '长春市', '绥化市', '四平市', '通辽市', '哈尔滨市'],
+    '林芝市': ['山南市', '怒江州', '拉萨市', '昌都市', '迪庆州', '那曲市'],
+    '果洛州': ['海西州', '海南州', '黄南州', '甘南州', '阿坝州', '甘孜州', '玉树州'],
+    '枣庄市': ['临沂市', '徐州市', '济宁市'],
+    '柳州市': ['南宁市', '来宾市', '桂林市', '河池市', '贵港市'],
+    '株洲市': ['娄底市', '湘潭市', '萍乡市', '衡阳市', '郴州市', '长沙市'],
+    '桂林市': ['柳州市', '梧州市', '永州市', '贺州市', '邵阳市', '郴州市'],
+    '桃园市': ['台北市', '新北市', '新竹县', '苗栗县'],
+    '梅州市': ['揭阳市', '河源市', '潮州市', '赣州市', '龙岩市', '汕尾市', '漳州市'],
+    '梧州市': ['云浮市', '桂林市', '玉林市', '肇庆市', '贵港市', '贺州市'],
+    '楚雄州': ['丽江市', '大理州', '攀枝花市', '昆明市', '曲靖市', '玉溪市', '普洱市', '红河州', '凉山州'],
+    '榆林市': ['延安市', '忻州市', '鄂尔多斯市'],
+    '武威市': ['兰州市', '张掖市', '白银市', '金昌市', '阿拉善盟'],
+    '武汉市': ['仙桃市', '咸宁市', '天门市', '孝感市', '潜江市', '鄂州市', '黄冈市', '黄石市'],
+    '毕节市': ['六盘水市', '安顺市', '宜宾市', '昭通市', '曲靖市', '泸州市', '贵阳市', '遵义市', '重庆市'],
+    '永州市': ['桂林市', '衡阳市', '邵阳市', '郴州市'],
+    '汉中市': ['十堰市', '安康市', '宝鸡市', '巴中市', '广元市'],
+    '汕头市': ['揭阳市', '潮州市'],
+    '汕尾市': ['惠州市', '揭阳市', '河源市', '梅州市'],
+    '江门市': ['中山市', '佛山市', '珠海市', '肇庆市', '阳江市'],
+    '池州市': ['九江市', '安庆市', '宣城市', '芜湖市', '铜陵市', '黄山市'],
+    '沈阳市': ['抚顺市', '本溪市', '辽阳市', '铁岭市', '阜新市', '四平市'],
+    '沧州市': ['天津市', '廊坊市', '德州市', '滨州市', '衡水市', '雄安新区'],
+    '河池市': ['南宁市', '来宾市', '柳州市', '百色市', '黔南州'],
+    '河源市': ['惠州市', '梅州市', '赣州市', '韶关市', '汕尾市'],
+    '泉州市': ['三明市', '厦门市', '漳州市', '福州市', '莆田市'],
+    '泰安市': ['临沂市', '济南市', '济宁市', '淄博市'],
+    '泰州市': ['南通市', '扬州市', '盐城市'],
+    '泸州市': ['内江市', '宜宾市', '毕节市', '自贡市', '遵义市', '重庆市', '昭通市'],
+    '洛阳市': ['三门峡市', '平顶山市', '晋城市', '济源市', '焦作市', '运城市', '郑州市'],
+    '济南市': ['德州市', '泰安市', '淄博市', '聊城市'],
+    '济宁市': ['临沂市', '商丘市', '徐州市', '枣庄市', '泰安市', '菏泽市'],
+    '济源市': ['晋城市', '洛阳市', '焦作市'],
+    '海东市': ['兰州市', '海北州', '海南州', '西宁市', '黄南州'],
+    '海北州': ['海东市', '海南州', '西宁市', '张掖市'],
+    '海南州': ['海东市', '海北州', '西宁市', '黄南州', '果洛州'],
+    '海口市': ['定安县', '文昌市', '澄迈县', '琼海市'],
+    '海西州': ['玉树州', '酒泉市', '果洛州', '那曲市', '巴音郭楞州'],
+    '淄博市': ['东营市', '泰安市', '济南市', '滨州市', '潍坊市'],
+    '淮北市': ['亳州市', '宿州市', '徐州市', '蚌埠市'],
+    '淮南市': ['六安市', '合肥市', '滁州市', '蚌埠市', '阜阳市'],
+    '淮安市': ['宿迁市', '扬州市', '滁州市', '盐城市', '蚌埠市'],
+    '深圳市': ['东莞市', '惠州市', '香港', '香港特别行政区'],
+    '清远市': ['佛山市', '广州市', '贺州市', '韶关市'],
+    '温州市': ['丽水市', '台州市', '宁德市'],
+    '渭南市': ['三门峡市', '临汾市', '咸阳市', '商洛市', '延安市', '西安市', '运城市', '铜川市'],
+    '湖州市': ['上海市', '嘉兴市', '宣城市', '杭州市', '苏州市'],
+    '湘潭市': ['娄底市', '株洲市', '衡阳市', '长沙市'],
+    '湘西州': ['常德市', '张家界市', '怀化市', '恩施州', '铜仁市', '黔东南州'],
+    '湛江市': ['北海市', '玉林市', '茂名市'],
+    '滁州市': ['南京市', '合肥市', '宿州市', '扬州市', '淮南市', '淮安市', '蚌埠市'],
+    '滨州市': ['东营市', '德州市', '沧州市', '淄博市', '聊城市'],
+    '漯河市': ['周口市', '平顶山市', '许昌市', '驻马店市'],
+    '漳州市': ['厦门市', '泉州市', '潮州市', '龙岩市', '梅州市'],
+    '潍坊市': ['东营市', '临沂市', '淄博市', '烟台市', '青岛市'],
+    '潜江市': ['仙桃市', '武汉市', '荆州市', '荆门市'],
+    '潮州市': ['揭阳市', '梅州市', '汕头市', '漳州市'],
+    '澄迈县': ['儋州市', '屯昌县', '海口市', '临高县'],
+    '澎湖县': ['嘉义县'],
+    '澳门': ['中山市', '珠海市'],
+    '澳门特别行政区': ['中山市', '珠海市'],
+    '濮阳市': ['安阳市', '聊城市', '菏泽市', '鹤壁市'],
+    '烟台市': ['威海市', '潍坊市', '青岛市'],
+    '焦作市': ['新乡市', '晋城市', '洛阳市', '济源市', '郑州市'],
+    '牡丹江市': ['七台河市', '哈尔滨市', '延边州', '鸡西市'],
+    '玉林市': ['云浮市', '北海市', '梧州市', '湛江市', '茂名市', '贵港市', '钦州市'],
+    '玉树州': ['昌都市', '果洛州', '海西州'],
+    '玉溪市': ['昆明市', '普洱市', '楚雄州', '红河州'],
+    '珠海市': ['中山市', '江门市', '澳门', '澳门特别行政区'],
+    '琼中县': ['万宁市', '五指山市', '保亭县', '屯昌县', '白沙县', '陵水县'],
+    '琼海市': ['万宁市', '定安县', '屯昌县', '文昌市', '海口市'],
+    '甘南州': ['临夏州', '陇南市', '果洛州'],
+    '甘孜州': ['凉山州', '成都市', '昌都市', '迪庆州', '阿坝州', '雅安市', '果洛州'],
+    '白城市': ['兴安盟', '松原市', '通辽市', '齐齐哈尔市', '大庆市'],
+    '白山市': ['吉林市', '延边州', '通化市', '丹东市'],
+    '白沙县': ['乐东县', '五指山市', '儋州市', '琼中县', '东方市'],
+    '白银市': ['中卫市', '兰州市', '定西市', '武威市', '银川市'],
+    '百色市': ['南宁市', '崇左市', '文山州', '河池市', '黔西南州'],
+    '益阳市': ['娄底市', '岳阳市', '常德市', '长沙市'],
+    '盐城市': ['南通市', '泰州市', '淮安市', '连云港市'],
+    '盘锦市': ['营口市', '辽阳市', '锦州市'],
+    '眉山市': ['乐山市', '内江市', '成都市', '资阳市', '雅安市'],
+    '石嘴山市': ['乌海市', '银川市', '阿拉善盟'],
+    '石家庄市': ['保定市', '衡水市', '邢台市', '邯郸市', '阳泉市'],
+    '石河子市': ['克拉玛依市', '昌吉州'],
+    '神农架林区': ['十堰市', '宜昌市', '襄阳市'],
+    '福州市': ['南平市', '宁德市', '泉州市', '莆田市', '连江县'],
+    '秦皇岛市': ['唐山市', '承德市', '葫芦岛市'],
+    '红河州': ['文山州', '昆明市', '普洱市', '曲靖市', '玉溪市', '楚雄州', '西双版纳州'],
+    '绍兴市': ['台州市', '宁波市', '杭州市', '金华市'],
+    '绥化市': ['伊春市', '哈尔滨市', '大庆市', '黑河市', '齐齐哈尔市', '松原市', '佳木斯市'],
+    '绵阳市': ['南充市', '广元市', '德阳市', '成都市', '遂宁市', '重庆市', '阿坝州'],
+    '聊城市': ['德州市', '济南市', '滨州市', '濮阳市', '菏泽市', '衡水市'],
+    '肇庆市': ['云浮市', '佛山市', '广州市', '梧州市', '江门市', '贺州市'],
+    '自贡市': ['乐山市', '内江市', '宜宾市', '泸州市'],
+    '舟山市': ['宁波市'],
+    '芜湖市': ['合肥市', '宣城市', '池州市', '铜陵市', '马鞍山市'],
+    '花莲县': ['南投县', '台东县', '宜兰县'],
+    '苏州市': ['上海市', '南通市', '嘉兴市', '常州市', '无锡市', '湖州市'],
+    '苗栗县': ['台中市', '新竹县', '桃园市'],
+    '茂名市': ['湛江市', '玉林市', '阳江市'],
+    '荆州市': ['咸宁市', '宜昌市', '潜江市', '荆门市'],
+    '荆门市': ['天门市', '宜昌市', '潜江市', '荆州市', '襄阳市'],
+    '莆田市': ['泉州市', '福州市'],
+    '菏泽市': ['商丘市', '开封市', '济宁市', '濮阳市', '聊城市'],
+    '萍乡市': ['吉安市', '宜春市', '株洲市'],
+    '营口市': ['大连市', '盘锦市', '锦州市', '鞍山市'],
+    '葫芦岛市': ['朝阳市', '秦皇岛市', '锦州市'],
+    '蚌埠市': ['合肥市', '宿州市', '宿迁市', '淮北市', '淮南市', '淮安市', '滁州市'],
+    '衡水市': ['保定市', '德州市', '沧州市', '石家庄市', '聊城市', '邢台市'],
+    '衡阳市': ['娄底市', '株洲市', '永州市', '湘潭市', '邵阳市', '郴州市'],
+    '衢州市': ['上饶市', '丽水市', '南平市', '杭州市', '金华市', '黄山市'],
+    '襄阳市': ['十堰市', '南阳市', '神农架林区', '荆门市', '随州市'],
+    '西双版纳州': ['临沧市', '普洱市', '红河州'],
+    '西宁市': ['海东市', '海北州', '海南州', '黄南州'],
+    '西安市': ['咸阳市', '商洛市', '宝鸡市', '渭南市'],
+    '许昌市': ['周口市', '平顶山市', '漯河市', '郑州市'],
+    '贵港市': ['南宁市', '来宾市', '柳州市', '梧州市', '玉林市', '钦州市'],
+    '贵阳市': ['安顺市', '毕节市', '遵义市', '重庆市', '黔东南州', '黔南州'],
+    '贺州市': ['桂林市', '梧州市', '清远市', '肇庆市'],
+    '资阳市': ['内江市', '德阳市', '成都市', '眉山市', '遂宁市', '重庆市'],
+    '赣州市': ['吉安市', '抚州市', '梅州市', '河源市', '郴州市', '韶关市', '龙岩市'],
+    '赤峰市': ['承德市', '朝阳市', '通辽市', '锡林郭勒盟', '兴安盟'],
+    '辽源市': ['吉林市', '四平市', '通化市', '长春市'],
+    '辽阳市': ['本溪市', '沈阳市', '盘锦市', '鞍山市'],
+    '达州市': ['南充市', '安康市', '巴中市', '广元市', '广安市', '重庆市'],
+    '运城市': ['三门峡市', '临汾市', '晋中市', '洛阳市', '渭南市'],
+    '连云港市': ['临沂市', '宿迁市', '徐州市', '日照市', '盐城市'],
+    '连江县': ['福州市'],
+    '迪庆州': ['丽江市', '大理州', '怒江州', '昌都市', '林芝市', '甘孜州'],
+    '通化市': ['丹东市', '吉林市', '白山市', '辽源市', '延边州'],
+    '通辽市': ['兴安盟', '白城市', '赤峰市', '锡林郭勒盟', '阜新市', '朝阳市', '四平市', '松原市'],
+    '遂宁市': ['内江市', '南充市', '德阳市', '绵阳市', '资阳市', '重庆市', '成都市'],
+    '遵义市': ['毕节市', '泸州市', '贵阳市', '重庆市', '铜仁市'],
+    '邢台市': ['石家庄市', '衡水市', '邯郸市', '长治市'],
+    '那曲市': ['拉萨市', '日喀则市', '昌都市', '阿里地区', '林芝市', '海西州'],
+    '邯郸市': ['安阳市', '石家庄市', '邢台市', '长治市', '鹤壁市'],
+    '邵阳市': ['娄底市', '怀化市', '桂林市', '永州市', '衡阳市'],
+    '郑州市': ['开封市', '新乡市', '洛阳市', '焦作市', '许昌市'],
+    '郴州市': ['株洲市', '桂林市', '衡阳市', '赣州市', '韶关市', '永州市'],
+    '鄂尔多斯市': ['乌海市', '包头市', '吴忠市', '呼和浩特市', '巴彦淖尔市', '忻州市', '朔州市', '榆林市', '阿拉善盟'],
+    '鄂州市': ['武汉市', '黄冈市', '黄石市'],
+    '酒泉市': ['哈密市', '嘉峪关市', '张掖市', '海西州', '阿拉善盟'],
+    '重庆市': ['内江市', '南充市', '宜宾市', '巴中市', '广安市', '成都市', '泸州市', '绵阳市', '贵阳市', '资阳市', '达州市', '遂宁市', '遵义市', '毕节市'],
+    '金华市': ['上饶市', '丽水市', '台州市', '杭州市', '绍兴市', '衢州市'],
+    '金昌市': ['张掖市', '武威市', '阿拉善盟'],
+    '金门县': ['厦门市'],
+    '钦州市': ['北海市', '南宁市', '崇左市', '玉林市', '贵港市', '防城港市'],
+    '铁岭市': ['四平市', '抚顺市', '沈阳市'],
+    '铜仁市': ['怀化市', '湘西州', '遵义市', '黔东南州'],
+    '铜川市': ['咸阳市', '延安市', '渭南市'],
+    '铜陵市': ['合肥市', '安庆市', '池州市', '芜湖市'],
+    '银川市': ['中卫市', '吴忠市', '巴彦淖尔市', '白银市', '石嘴山市', '阿拉善盟'],
+    '锡林郭勒盟': ['乌兰察布市', '张家口市', '承德市', '赤峰市', '通辽市', '呼伦贝尔市'],
+    '锦州市': ['朝阳市', '盘锦市', '营口市', '葫芦岛市', '阜新市'],
+    '镇江市': ['南京市', '常州市', '扬州市', '无锡市', '马鞍山市'],
+    '长春市': ['吉林市', '四平市', '松原市', '哈尔滨市', '辽源市'],
+    '长沙市': ['娄底市', '岳阳市', '株洲市', '湘潭市', '益阳市'],
+    '长治市': ['临汾市', '太原市', '安阳市', '晋中市', '晋城市', '邢台市', '邯郸市'],
+    '阜新市': ['朝阳市', '沈阳市', '通辽市', '锦州市'],
+    '阜阳市': ['亳州市', '六安市', '周口市', '淮南市'],
+    '防城港市': ['北海市', '南宁市', '钦州市'],
+    '阳江市': ['江门市', '茂名市', '云浮市'],
+    '阳泉市': ['太原市', '晋中市', '石家庄市'],
+    '阿克苏地区': ['伊犁州', '克孜勒苏州', '和田地区', '喀什地区', '巴音郭楞州'],
+    '阿勒泰地区': ['塔城地区', '昌吉州'],
+    '阿坝州': ['成都市', '甘孜州', '绵阳市', '雅安市', '果洛州'],
+    '阿拉善盟': ['中卫市', '乌海市', '吴忠市', '巴彦淖尔市', '张掖市', '武威市', '石嘴山市', '鄂尔多斯市', '酒泉市', '金昌市', '银川市'],
+    '阿里地区': ['和田地区', '喀什地区', '日喀则市', '那曲市'],
+    '陇南市': ['天水市', '定西市', '广元市', '甘南州'],
+    '陵水县': ['万宁市', '三亚市', '保亭县', '琼中县'],
+    '随州市': ['信阳市', '孝感市', '襄阳市'],
+    '雄安新区': ['保定市', '廊坊市', '沧州市'],
+    '雅安市': ['乐山市', '凉山州', '成都市', '甘孜州', '眉山市', '阿坝州'],
+    '青岛市': ['日照市', '潍坊市', '烟台市'],
+    '鞍山市': ['大连市', '本溪市', '营口市', '辽阳市'],
+    '韶关市': ['河源市', '清远市', '赣州市', '郴州市'],
+    '香港': ['东莞市', '广州市', '深圳市'],
+    '香港特别行政区': ['东莞市', '广州市', '深圳市'],
+    '马鞍山市': ['南京市', '合肥市', '宣城市', '芜湖市', '镇江市'],
+    '驻马店市': ['信阳市', '南阳市', '周口市', '平顶山市', '漯河市'],
+    '高雄市': ['台南市', '屏东县'],
+    '鸡西市': ['七台河市', '双鸭山市', '牡丹江市', '延边州'],
+    '鹤壁市': ['安阳市', '新乡市', '濮阳市', '邯郸市'],
+    '鹤岗市': ['伊春市', '佳木斯市', '双鸭山市'],
+    '鹰潭市': ['上饶市', '抚州市', '景德镇市'],
+    '黄冈市': ['九江市', '信阳市', '六安市', '孝感市', '安庆市', '武汉市', '鄂州市', '黄石市'],
+    '黄南州': ['海东市', '海南州', '西宁市', '果洛州'],
+    '黄山市': ['上饶市', '安庆市', '宣城市', '景德镇市', '杭州市', '池州市', '衢州市', '九江市'],
+    '黄石市': ['九江市', '武汉市', '鄂州市', '黄冈市'],
+    '黑河市': ['大兴安岭地区', '绥化市', '齐齐哈尔市', '伊春市', '呼伦贝尔市'],
+    '黔东南州': ['怀化市', '贵阳市', '铜仁市', '黔南州', '湘西州'],
+    '黔南州': ['河池市', '贵阳市', '黔东南州'],
+    '黔西南州': ['六盘水市', '安顺市', '文山州', '曲靖市', '百色市'],
+    '齐齐哈尔市': ['兴安盟', '呼伦贝尔市', '大兴安岭地区', '大庆市', '白城市', '黑河市', '绥化市'],
+    '龙岩市': ['三明市', '梅州市', '漳州市', '赣州市'],
+};
+
+var PROVINCE_CITIES = {
+    '北京市': ['北京市'],
+    '天津市': ['天津市'],
+    '河北省': ['石家庄市','唐山市','秦皇岛市','邯郸市','邢台市','保定市','张家口市','承德市','沧州市','廊坊市','衡水市'],
+    '山西省': ['太原市','大同市','阳泉市','长治市','晋城市','朔州市','晋中市','运城市','忻州市','临汾市','吕梁市'],
+    '内蒙古自治区': ['呼和浩特市','包头市','乌海市','赤峰市','通辽市','鄂尔多斯市','呼伦贝尔市','巴彦淖尔市','乌兰察布市'],
+    '辽宁省': ['沈阳市','大连市','鞍山市','抚顺市','本溪市','丹东市','锦州市','营口市','阜新市','辽阳市','盘锦市','铁岭市','朝阳市','葫芦岛市'],
+    '吉林省': ['长春市','吉林市','四平市','辽源市','通化市','白山市','松原市','白城市'],
+    '黑龙江省': ['哈尔滨市','齐齐哈尔市','鸡西市','鹤岗市','双鸭山市','大庆市','伊春市','佳木斯市','七台河市','牡丹江市','黑河市','绥化市'],
+    '上海市': ['上海市'],
+    '江苏省': ['南京市','无锡市','徐州市','常州市','苏州市','南通市','连云港市','淮安市','盐城市','扬州市','镇江市','泰州市','宿迁市'],
+    '浙江省': ['杭州市','宁波市','温州市','嘉兴市','湖州市','绍兴市','金华市','衢州市','舟山市','台州市','丽水市'],
+    '安徽省': ['合肥市','芜湖市','蚌埠市','淮南市','马鞍山市','淮北市','铜陵市','安庆市','黄山市','滁州市','阜阳市','宿州市','六安市','亳州市','池州市','宣城市'],
+    '福建省': ['福州市','厦门市','莆田市','三明市','泉州市','漳州市','南平市','龙岩市','宁德市'],
+    '江西省': ['南昌市','景德镇市','萍乡市','九江市','新余市','鹰潭市','赣州市','吉安市','宜春市','抚州市','上饶市'],
+    '山东省': ['济南市','青岛市','淄博市','枣庄市','东营市','烟台市','潍坊市','济宁市','泰安市','威海市','日照市','临沂市','德州市','聊城市','滨州市','菏泽市'],
+    '河南省': ['郑州市','开封市','洛阳市','平顶山市','安阳市','鹤壁市','新乡市','焦作市','濮阳市','许昌市','漯河市','三门峡市','南阳市','商丘市','信阳市','周口市','驻马店市'],
+    '湖北省': ['武汉市','黄石市','十堰市','宜昌市','襄阳市','鄂州市','荆门市','孝感市','荆州市','黄冈市','咸宁市','随州市'],
+    '湖南省': ['长沙市','株洲市','湘潭市','衡阳市','邵阳市','岳阳市','常德市','张家界市','益阳市','郴州市','永州市','怀化市','娄底市'],
+    '广东省': ['广州市','韶关市','深圳市','珠海市','汕头市','佛山市','江门市','湛江市','茂名市','肇庆市','惠州市','梅州市','汕尾市','河源市','阳江市','清远市','东莞市','中山市','潮州市','揭阳市','云浮市'],
+    '广西壮族自治区': ['南宁市','柳州市','桂林市','梧州市','北海市','防城港市','钦州市','贵港市','玉林市','百色市','贺州市','河池市','来宾市','崇左市'],
+    '海南省': ['海口市','三亚市','三沙市','儋州市'],
+    '重庆市': ['重庆市'],
+    '四川省': ['成都市','自贡市','攀枝花市','泸州市','德阳市','绵阳市','广元市','遂宁市','内江市','乐山市','南充市','眉山市','宜宾市','广安市','达州市','雅安市','巴中市','资阳市'],
+    '贵州省': ['贵阳市','六盘水市','遵义市','安顺市','毕节市','铜仁市'],
+    '云南省': ['昆明市','曲靖市','玉溪市','保山市','昭通市','丽江市','普洱市','临沧市'],
+    '西藏自治区': ['拉萨市','日喀则市','昌都市','林芝市','山南市','那曲市','阿里地区'],
+    '陕西省': ['西安市','铜川市','宝鸡市','咸阳市','渭南市','延安市','汉中市','榆林市','安康市','商洛市'],
+    '甘肃省': ['兰州市','嘉峪关市','金昌市','白银市','天水市','武威市','张掖市','平凉市','酒泉市','庆阳市','定西市','陇南市'],
+    '青海省': ['西宁市','海东市'],
+    '宁夏回族自治区': ['银川市','石嘴山市','吴忠市','固原市','中卫市'],
+    '新疆维吾尔自治区': ['乌鲁木齐市','克拉玛依市','吐鲁番市','哈密市'],
+    '香港特别行政区': ['香港'],
+    '澳门特别行政区': ['澳门'],
+    '台湾省': ['台北市','新北市','桃园市','台中市','台南市','高雄市','基隆市','新竹市','嘉义市','新竹县','苗栗县','彰化县','南投县','云林县','嘉义县','屏东县','宜兰县','花莲县','台东县','澎湖县','金门县','连江县']
+};
+
+var ALL_CITIES = [];
+Object.values(PROVINCE_CITIES).forEach(function(cities) {
+    ALL_CITIES = ALL_CITIES.concat(cities);
+});
+
+function getProvinceOfCity(city) {
+    for (var province in PROVINCE_CITIES) {
+        if (PROVINCE_CITIES[province].indexOf(city) >= 0) {
+            return province;
+        }
+    }
+    return null;
+}
+
+var FERRY_GROUPS = [
+    ['台北市', '新北市', '台中市', '泉州市', '福州市'],
+    ['高雄市', '泉州市'],
+    ['防城港市', '北海市', '钦州市', '湛江市', '茂名市', '阳江市', '广州市', '江门市', '香港特别行政区', '澳门特别行政区', '中山市', '深圳市', '惠州市', '汕尾市', '潮州市', '揭阳市', '汕头市', '海口市', '儋州市', '珠海市'],
+    ['漳州市', '泉州市', '厦门市', '莆田市', '福州市', '宁德市', '温州市', '台州市', '宁波市', '舟山市', '上海市'],
+    ['上海市', '南通市', '盐城市', '连云港市', '日照市', '烟台市', '威海市'],
+    ['烟台市', '威海市', '潍坊市', '东营市', '滨州市', '沧州市', '天津市', '唐山市', '秦皇岛市', '葫芦岛市', '锦州市', '盘锦市', '营口市', '大连市', '丹东市'],
+    ['三亚市', '三沙市']
+];
+
+function getFerryReachableCities(currentCity) {
+    var reachable = [];
+    for (var i = 0; i < FERRY_GROUPS.length; i++) {
+        if (FERRY_GROUPS[i].indexOf(currentCity) >= 0) {
+            for (var j = 0; j < FERRY_GROUPS[i].length; j++) {
+                if (FERRY_GROUPS[i][j] !== currentCity && reachable.indexOf(FERRY_GROUPS[i][j]) < 0) {
+                    reachable.push(FERRY_GROUPS[i][j]);
+                }
+            }
+        }
+    }
+    return reachable;
+}
+
+function getTeleportReachableCities(currentCity) {
+    var province = getProvinceOfCity(currentCity);
+    if (!province || province === '内蒙古自治区') return [];
+    var cities = [];
+    for (var i = 0; i < ALL_CITIES.length; i++) {
+        var city = ALL_CITIES[i];
+        if (getProvinceOfCity(city) === province && city !== currentCity) {
+            cities.push(city);
+        }
+    }
+    return cities;
+}
+
+var PLAYER_CARDS = {
+    1: { name: '乘船卡', description: '可以跨过大海去其他行政区，按海域划分，乘船不能跨海域。丹东市只与威海市互通，海南省海口市和儋州市与广东广西沿海城市互通，三亚市只与三沙市互通，福州和泉州与台湾省互通。若抽到此卡不满意可以重新抽。', cooldown: 2 },
+    2: { name: '撤退卡', description: '可以回到自己上回合去过的位置', cooldown: 2 },
+    3: { name: '透视卡', description: '选定一个抓捕者或玩家，获得其上一轮的位置或者玩家的终点位置', cooldown: 2 },
+    4: { name: '互通卡', description: '两方都有时可以使用进行拉群聊天，沟通后两人同意可以进行位置交换，交换后群聊解散', cooldown: 2 },
+    5: { name: '双倍卡', description: '使用后本回合可以多移动1个单位，跳过的单位不算去过，但如果跳过的单位有陷阱或者抓捕者，直接淘汰', cooldown: 2 },
+    6: { name: '传送卡', description: '选定自己当前所在省份一座没去过的地级，直接传送到该地级。无法在内蒙古自治区和终点所在大区使用', cooldown: 2 },
+    7: { name: '清除卡', description: '清除自己最近3回合已走的城市痕迹，无法清除被抓捕者强制退回的城市痕迹', cooldown: 2 }
+};
+
+var HUNTER_SKILLS = {
+    1: { name: '位置侦察', cost: 1, description: '随机获得一个玩家的当前城市位置' },
+    2: { name: '设立禁区', cost: 1, description: '选定全国任意一个地级设立禁区，自己和所有玩家禁止进入或经过。同一回合全国最多只能有一个禁区，设立新的禁区后原来的解封' },
+    3: { name: '开通航道', cost: 1, description: '购买下所有船票，可以直接连通隔海互通的通道' },
+    4: { name: '终点侦察', cost: 3, description: '选定一个玩家，获得其终点位置，获得位置后抓捕者下回合起不能进入该位置' },
+    5: { name: '封锁宝藏', cost: 4, description: '自选全国范围内一个省级，收割该省级全部宝藏，使玩家无法在该省级停留挖宝' },
+    6: { name: '冰封囚禁', cost: 5, description: '选定一个玩家，使其从下回合开始，冻结3回合无法行动' },
+    7: { name: '布置陷阱', cost: 6, description: '自选全国范围内一个地级行政区布置一个持续3回合的陷阱，玩家会知道陷阱所在省级，若有玩家进入该地级则直接判负' },
+    8: { name: '瞬间转移', cost: 7, description: '选定所在大区一个非禁区地级，直接传送到该地级，冷却10回合' },
+    9: { name: '经济制裁', cost: 8, description: '强制所有玩家退回到2回合前的地级，退回的地级不能再走' },
+    10: { name: '位置互换', cost: 8, description: '选定一个处于终点大区或终点大区相邻大区的玩家和自身互换位置，之后自身活动区域变为交换后所在的大区' },
+    11: { name: '终点篡改', cost: 10, description: '选定一个玩家和一座自己所在大区的地级，将其终点修改为该地级，修改后自己无法进入该地级' },
+    12: { name: '放置炸弹', cost: 12, description: '选定2个玩家，使其携带5回合倒计时的炸弹，炸弹爆炸会使得所在地级及接壤地级的全部玩家淘汰' }
+};
+
+var SPECIAL_CITIES = ['北京市', '天津市', '上海市', '重庆市', '香港特别行政区', '澳门特别行政区'];
+
+var FORBIDDEN_CITIES = ['深圳市', '珠海市', '三亚市', '保山市', '普洱市', '塔城地区', '新北市', '嘉义县', '云林县'];
+
+var gameState = {
+    totalPlayers: 4,
+    currentRound: 1,
+    endRegion: '华东',
+    phase: 'idle',
+    phaseData: null,
+    players: [],
+    hunter: { name: '抓捕者', startPoint: '', currentLocation: '', visitedLocations: [], gold: 0, score: 0 },
+    battleLogs: [],
+    forbiddenCities: [],
+    traps: [],
+    history: [],
+    historyIndex: -1,
+    gameEnded: false,
+    winner: '',
+    skillLog: [],
+    linkState: null
+};
+
+function initGame() {
+    var totalPlayers = parseInt(document.getElementById('totalPlayers').value) || 4;
+    var endRegion = document.getElementById('endRegion').value || '华东';
+    
+    gameState.totalPlayers = totalPlayers;
+    gameState.currentRound = 1;
+    gameState.endRegion = endRegion;
+    gameState.players = [];
+    gameState.hunter = { name: '抓捕者', startPoint: '', currentLocation: '', visitedLocations: [], gold: 0, score: 0 };
+    gameState.battleLogs = [];
+    gameState.forbiddenCities = [];
+    gameState.traps = [];
+    gameState.history = [];
+    gameState.historyIndex = -1;
+    gameState.gameEnded = false;
+    gameState.winner = '';
+    gameState.skillLog = [];
+    gameState.linkState = null;
+    gameState.anyoneEnteredEndRegion = false;
+    
+    var endRegionCities = REGIONS[gameState.endRegion] || REGIONS['华东'];
+    var hunterStart = endRegionCities[Math.floor(Math.random() * endRegionCities.length)];
+    gameState.hunter = {
+        name: '抓捕者',
+        startPoint: hunterStart,
+        currentLocation: hunterStart,
+        previousLocation: hunterStart,
+        visitedLocations: [hunterStart],
+        gold: 1,
+        score: 0
+    };
+    
+    var regionKeys = Object.keys(REGIONS);
+    for (var i = 0; i < gameState.totalPlayers; i++) {
+        var region = regionKeys[i % regionKeys.length];
+        var regionCities = REGIONS[region];
+        var startCity = regionCities[Math.floor(Math.random() * regionCities.length)];
+        var endCity = endRegionCities[Math.floor(Math.random() * endRegionCities.length)];
+        gameState.players.push({
+            id: i,
+            name: '玩家' + (i + 1),
+            startPoint: startCity,
+            currentLocation: startCity,
+            previousLocation: startCity,
+            endPoint: endCity,
+            visitedLocations: [startCity],
+            cards: [],
+            treasureCount: 0,
+            isCaught: false,
+            reachedEnd: false,
+            isFrozen: false,
+            frozenRounds: 0,
+            bombTimer: null,
+            score: 0,
+            isMining: false,
+            miningRounds: 0
+        });
+    }
+    
+    addLog('system', '游戏开始！');
+    saveToHistory();
+    render();
+}
+
+function addLog(type, message) {
+    gameState.battleLogs.push({
+        type: type,
+        message: message,
+        timestamp: new Date().toLocaleTimeString()
+    });
+    if (gameState.battleLogs.length > 100) {
+        gameState.battleLogs.shift();
+    }
+}
+
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/[&<>"']/g, function(m) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+}
+
+function render() {
+    document.getElementById('currentTurn').textContent = gameState.currentRound;
+    
+    var roundType = document.getElementById('roundType');
+    if (gameState.currentRound % 3 === 0) {
+        roundType.innerHTML = '<span class="special-round">答题回合</span>';
+    } else if (gameState.currentRound === 3 || gameState.currentRound === 6) {
+        roundType.innerHTML = '<span class="special-round">抽卡回合</span>';
+    } else {
+        roundType.textContent = '';
+    }
+    
+    renderPlayers();
+    renderHunter();
+    renderLinkState();
+    renderBattleLog();
+    updateSelectors();
+    
+    document.getElementById('btnUndo').disabled = gameState.historyIndex <= 0;
+    document.getElementById('btnRedo').disabled = gameState.historyIndex >= gameState.history.length - 1;
+}
+
+function renderPlayers() {
+    var grid = document.getElementById('playersGrid');
+    grid.innerHTML = '';
+    
+    if (!gameState.players || gameState.players.length === 0) {
+        grid.innerHTML = '<p style="color: var(--text-secondary); padding: 16px;">玩家数据加载中...</p>';
+        return;
+    }
+    
+    for (var i = 0; i < gameState.players.length; i++) {
+        (function(player) {
+            var card = document.createElement('div');
+            card.className = 'player-card';
+            
+            var statusBadge = 'status-safe';
+            var statusText = '存活';
+            if (player.isCaught) { statusBadge = 'status-caught'; statusText = '已被抓获'; }
+            else if (player.reachedEnd) { statusBadge = 'status-arrived'; statusText = '已到达终点'; }
+            else if (player.isFrozen) { statusBadge = 'status-frozen'; statusText = '冻结中 (' + player.frozenRounds + '回合)'; }
+            
+            var bombText = player.bombTimer ? '<div class="bomb-indicator">💣 ' + player.bombTimer + '回合</div>' : '';
+            
+            var cardsHtml = '';
+            if (player.cards.length > 0) {
+                for (var j = 0; j < player.cards.length; j++) {
+                    var c = player.cards[j];
+                    var name = (PLAYER_CARDS[c] && PLAYER_CARDS[c].name) || '未知卡牌';
+                    cardsHtml += '<div class="card-item" data-pid="' + player.id + '" data-cidx="' + j + '">' + escapeHtml(name) + '</div>';
+                }
+            } else {
+                cardsHtml = '<span style="color: var(--text-secondary); font-size: 12px;">暂无卡牌</span>';
+            }
+            
+            var html = '';
+            html += '<div class="player-header">';
+            html += '<input type="text" class="player-name-input" data-pid="' + player.id + '" data-field="name" value="' + escapeHtml(player.name) + '">';
+            html += '<span class="status-badge ' + statusBadge + '">' + statusText + '</span>';
+            html += '</div>';
+            html += '<div class="player-info">';
+            html += '<div class="info-item"><label>起点</label>';
+            html += '<input type="text" data-pid="' + player.id + '" data-field="startPoint" value="' + escapeHtml(player.startPoint) + '">';
+            html += '</div>';
+            html += '<div class="info-item"><label>终点</label>';
+            html += '<input type="text" data-pid="' + player.id + '" data-field="endPoint" value="' + escapeHtml(player.endPoint) + '">';
+            html += '</div>';
+            html += '<div class="info-item"><label>上一轮位置</label>';
+            html += '<input type="text" data-pid="' + player.id + '" data-field="previousLocation" value="' + escapeHtml(player.previousLocation || player.currentLocation) + '">';
+            html += '</div>';
+            html += '<div class="info-item"><label>当前位置</label>';
+            html += '<input type="text" data-pid="' + player.id + '" data-field="currentLocation" data-action="selectAdjacentCity" value="' + escapeHtml(player.currentLocation) + '">';
+            html += '</div>';
+            html += '<div class="info-item"><label>挖宝次数</label>';
+            html += '<div><span class="treasure-count">' + player.treasureCount + '/5</span>';
+            html += '<div class="progress-bar"><div class="progress-fill" style="width: ' + ((player.treasureCount / 5) * 100) + '%"></div></div>';
+            html += '</div></div>';
+            html += '</div>';
+            html += '<div class="cards-section">';
+            html += '<div class="cards-header"><span>卡牌列表</span></div>';
+            html += '<div class="card-buttons" style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">';
+            html += '<button class="btn btn-secondary" style="padding:4px 10px; font-size:12px;" data-add-card="1" data-pid="' + player.id + '">随机1张</button>';
+            html += '<button class="btn btn-secondary" style="padding:4px 10px; font-size:12px;" data-add-card="3" data-pid="' + player.id + '">随机3张</button>';
+            html += '<button class="btn btn-secondary" style="padding:4px 10px; font-size:12px;" data-add-card="choose" data-pid="' + player.id + '">自选</button>';
+            html += '</div>';
+            html += '<div class="cards-list">' + cardsHtml + '</div>';
+            html += '</div>';
+            html += '<div class="mining-section" style="margin-top:12px;">';
+            if (player.isMining) {
+                html += '<div style="display:flex; align-items:center; gap:8px;">';
+                html += '<span style="padding:2px 8px; background-color:rgba(210,153,34,0.2); color:var(--accent-yellow); border-radius:12px; font-size:12px; font-weight:500;">⛏️ 挖矿中 (' + player.miningRounds + '回合)</span>';
+                html += '<button class="btn btn-danger" style="padding:4px 12px; font-size:12px;" data-action="stopMining" data-pid="' + player.id + '">停止挖矿</button>';
+                html += '</div>';
+            } else {
+                html += '<button class="btn btn-warning" style="padding:4px 12px; font-size:12px;" data-action="startMining" data-pid="' + player.id + '">开始挖矿</button>';
+            }
+            html += '</div>';
+            html += bombText;
+            
+            card.innerHTML = html;
+            grid.appendChild(card);
+        })(gameState.players[i]);
+    }
+    
+    grid.querySelectorAll('input[data-field]').forEach(function(inp) {
+        inp.addEventListener('change', function() {
+            var pid = parseInt(inp.getAttribute('data-pid'));
+            var field = inp.getAttribute('data-field');
+            var player = gameState.players.find(function(p){ return p.id === pid; });
+            if (player) player[field] = inp.value;
+        });
+    });
+    document.querySelectorAll('#hunterPanel input[data-field]').forEach(function(inp) {
+        inp.addEventListener('change', function() {
+            var field = inp.getAttribute('data-field');
+            if (field === 'currentLocation') {
+                var newCity = inp.value;
+                if (gameState.hunter.forbiddenCities && gameState.hunter.forbiddenCities.indexOf(newCity) >= 0) {
+                    alert('该城市被终点篡改限制，抓捕者无法进入');
+                    inp.value = gameState.hunter.currentLocation;
+                    return;
+                }
+            }
+            gameState.hunter[field] = inp.value;
+        });
+    });
+    grid.querySelectorAll('input[data-action="selectAdjacentCity"]').forEach(function(inp) {
+        inp.addEventListener('click', function() {
+            var pid = parseInt(inp.getAttribute('data-pid'));
+            showAdjacentCitySelector(pid);
+        });
+    });
+    document.querySelectorAll('input[data-action="selectHunterAdjacentCity"]').forEach(function(inp) {
+        inp.addEventListener('click', function() {
+            showHunterAdjacentCitySelector();
+        });
+    });
+    grid.querySelectorAll('button[data-add-card]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var pid = parseInt(btn.getAttribute('data-pid'));
+            var action = btn.getAttribute('data-add-card');
+            if (action === '1') addCardToPlayer(pid, 1);
+            else if (action === '3') addCardToPlayer(pid, 3);
+            else if (action === 'choose') showCardChooser(pid);
+        });
+    });
+    grid.querySelectorAll('.card-item').forEach(function(div) {
+        div.addEventListener('click', function() {
+            var pid = parseInt(div.getAttribute('data-pid'));
+            var cidx = parseInt(div.getAttribute('data-cidx'));
+            useCard(pid, cidx);
+        });
+    });
+    grid.querySelectorAll('button[data-action="startMining"]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var pid = parseInt(btn.getAttribute('data-pid'));
+            startMining(pid);
+        });
+    });
+    grid.querySelectorAll('button[data-action="stopMining"]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var pid = parseInt(btn.getAttribute('data-pid'));
+            stopMining(pid);
+        });
+    });
+}
+
+function renderHunter() {
+    document.getElementById('hunterName').value = gameState.hunter.name;
+    document.getElementById('hunterStart').value = gameState.hunter.startPoint;
+    document.getElementById('hunterLocation').value = gameState.hunter.currentLocation;
+    document.getElementById('hunterPrevious').value = gameState.hunter.previousLocation || gameState.hunter.currentLocation;
+    document.getElementById('hunterGoldInput').value = gameState.hunter.gold;
+    
+    var forbiddenTags = document.getElementById('forbiddenCityTags');
+    if (gameState.forbiddenCities.length > 0) {
+        forbiddenTags.innerHTML = gameState.forbiddenCities.map(function(c) { return '<span class="forbidden-city-tag">' + escapeHtml(c) + '</span>'; }).join('');
+    } else {
+        forbiddenTags.innerHTML = '<span style="color: var(--text-secondary); font-size: 12px;">暂无禁区</span>';
+    }
+}
+
+function renderLinkState() {
+    var section = document.getElementById('linkStateSection');
+    var content = document.getElementById('linkStateContent');
+    
+    if (!gameState.linkState) {
+        section.style.display = 'none';
+        return;
+    }
+    
+    section.style.display = 'block';
+    var p1 = gameState.players.find(function(p) { return p.id === gameState.linkState.player1Id; });
+    var p2 = gameState.players.find(function(p) { return p.id === gameState.linkState.player2Id; });
+    
+    if (!p1 || !p2) {
+        section.style.display = 'none';
+        gameState.linkState = null;
+        return;
+    }
+    
+    var html = '<div style="font-size: 14px; line-height: 1.6;">';
+    html += '<span style="color: var(--accent-blue); font-weight: 600;">' + escapeHtml(p1.name) + '</span>';
+    html += ' <span style="color: var(--text-secondary);">📍 ' + escapeHtml(p1.currentLocation) + '</span>';
+    html += '<br><span style="color: var(--accent-green);">↕ 互通中 ↕</span><br>';
+    html += '<span style="color: var(--accent-blue); font-weight: 600;">' + escapeHtml(p2.name) + '</span>';
+    html += ' <span style="color: var(--text-secondary);">📍 ' + escapeHtml(p2.currentLocation) + '</span>';
+    html += '</div>';
+    
+    content.innerHTML = html;
+}
+
+function swapPosition() {
+    if (!gameState.linkState) return;
+    
+    var p1 = gameState.players.find(function(p) { return p.id === gameState.linkState.player1Id; });
+    var p2 = gameState.players.find(function(p) { return p.id === gameState.linkState.player2Id; });
+    
+    if (!p1 || !p2) return;
+    
+    var tempLocation = p1.currentLocation;
+    p1.currentLocation = p2.currentLocation;
+    p2.currentLocation = tempLocation;
+    
+    addLog('skill', p1.name + ' 与 ' + p2.name + ' 互换位置：' + p1.name + '→' + p1.currentLocation + '，' + p2.name + '→' + p2.currentLocation);
+    
+    gameState.linkState = null;
+    render();
+}
+
+function cancelLink() {
+    if (!gameState.linkState) return;
+    
+    var p1 = gameState.players.find(function(p) { return p.id === gameState.linkState.player1Id; });
+    var p2 = gameState.players.find(function(p) { return p.id === gameState.linkState.player2Id; });
+    
+    if (p1 && p2) {
+        addLog('system', p1.name + ' 与 ' + p2.name + ' 的互通已取消');
+    }
+    
+    gameState.linkState = null;
+    render();
+}
+
+function renderBattleLog() {
+    var log = document.getElementById('battleLog');
+    log.innerHTML = gameState.battleLogs.map(function(entry) {
+        return '<div class="log-item log-' + entry.type + '"><span class="log-timestamp">' + entry.timestamp + '</span><span class="log-message">' + escapeHtml(entry.message) + '</span></div>';
+    }).join('');
+    log.scrollTop = log.scrollHeight;
+}
+
+var currentAdjacentPlayerId = null;
+var selectingHunterCity = false;
+
+function showAdjacentCitySelector(playerId) {
+    currentAdjacentPlayerId = playerId;
+    var player = gameState.players.find(function(p) { return p.id === playerId; });
+    if (!player) return;
+    
+    var currentCity = player.currentLocation;
+    var adjacentCities = ADJACENT_CITIES[currentCity] || [];
+    
+    document.getElementById('adjacentModalTitle').textContent = currentCity + ' 的相邻城市';
+    
+    var list = document.getElementById('adjacentCityList');
+    if (adjacentCities.length === 0) {
+        list.innerHTML = '<div style="text-align:center; padding:20px; color:var(--text-secondary);">暂无相邻城市数据</div>';
+    } else {
+        var html = '';
+        adjacentCities.forEach(function(city) {
+            var isForbidden = gameState.forbiddenCities.indexOf(city) >= 0;
+            var isVisited = player.visitedLocations.indexOf(city) >= 0;
+            var disabled = isForbidden || isVisited;
+            var style = 'padding: 10px 16px; margin-bottom: 8px; background-color: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 6px; cursor: ' + (disabled ? 'not-allowed' : 'pointer') + '; opacity: ' + (disabled ? '0.5' : '1') + ';';
+            html += '<div style="' + style + '" data-city="' + escapeHtml(city) + '">' + escapeHtml(city) + (isForbidden ? ' (禁区)' : '') + (isVisited ? ' (已访问)' : '') + '</div>';
+        });
+        list.innerHTML = html;
+        
+        list.querySelectorAll('div[data-city]').forEach(function(div) {
+            div.addEventListener('click', function() {
+                var city = div.getAttribute('data-city');
+                selectAdjacentCity(city);
+            });
+        });
+    }
+    
+    document.getElementById('adjacentCityModal').classList.add('show');
+}
+
+function showHunterAdjacentCitySelector() {
+    selectingHunterCity = true;
+    var previousCity = gameState.hunter.previousLocation || gameState.hunter.currentLocation;
+    var adjacentCities = ADJACENT_CITIES[previousCity] || [];
+    
+    document.getElementById('adjacentModalTitle').textContent = previousCity + ' 的相邻城市（抓捕者）';
+    
+    var list = document.getElementById('adjacentCityList');
+    if (adjacentCities.length === 0) {
+        list.innerHTML = '<div style="text-align:center; padding:20px; color:var(--text-secondary);">暂无相邻城市数据</div>';
+    } else {
+        var html = '';
+        adjacentCities.forEach(function(city) {
+            var isForbidden = gameState.forbiddenCities.indexOf(city) >= 0;
+            var disabled = isForbidden;
+            var style = 'padding: 10px 16px; margin-bottom: 8px; background-color: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 6px; cursor: ' + (disabled ? 'not-allowed' : 'pointer') + '; opacity: ' + (disabled ? '0.5' : '1') + ';';
+            html += '<div style="' + style + '" data-city="' + escapeHtml(city) + '">' + escapeHtml(city) + (isForbidden ? ' (禁区)' : '') + '</div>';
+        });
+        list.innerHTML = html;
+        
+        list.querySelectorAll('div[data-city]').forEach(function(div) {
+            div.addEventListener('click', function() {
+                var city = div.getAttribute('data-city');
+                selectHunterAdjacentCity(city);
+            });
+        });
+    }
+    
+    document.getElementById('adjacentCityModal').classList.add('show');
+}
+
+function closeAdjacentCityModal() {
+    document.getElementById('adjacentCityModal').classList.remove('show');
+    currentAdjacentPlayerId = null;
+    selectingHunterCity = false;
+}
+
+function selectAdjacentCity(city) {
+    if (currentAdjacentPlayerId === null) return;
+    var player = gameState.players.find(function(p) { return p.id === currentAdjacentPlayerId; });
+    if (!player) { closeAdjacentCityModal(); return; }
+    
+    if (gameState.forbiddenCities.indexOf(city) >= 0) { alert('该城市是禁区'); return; }
+    if (player.visitedLocations.indexOf(city) >= 0) { alert('已访问过该城市'); return; }
+    
+    player.currentLocation = city;
+    player.visitedLocations.push(city);
+    addLog('move', player.name + '移动到了' + city);
+    
+    checkEndRegionEntry(city);
+    
+    if (city === player.endPoint) {
+        player.reachedEnd = true;
+        player.score += 3;
+        addLog('arrival', '***' + player.name + '已到达终点！***');
+    }
+    
+    checkTrap(player);
+    checkCaught(player);
+    closeAdjacentCityModal();
+    checkGameEnd();
+    render();
+}
+
+function selectHunterAdjacentCity(city) {
+    if (!selectingHunterCity) return;
+    
+    if (gameState.forbiddenCities.indexOf(city) >= 0) { alert('该城市是禁区'); return; }
+    if (gameState.hunter.forbiddenCities && gameState.hunter.forbiddenCities.indexOf(city) >= 0) { alert('该城市被终点篡改限制，抓捕者无法进入'); return; }
+    
+    gameState.hunter.currentLocation = city;
+    addLog('move', '抓捕者移动到了' + city);
+    
+    closeAdjacentCityModal();
+    checkGameEnd();
+    render();
+}
+
+function updateSelectors() {
+    var userSelect = document.getElementById('playerUserSelect');
+    var targetSelect = document.getElementById('playerTargetSelect');
+    var hunterTargetSelect = document.getElementById('hunterTargetSelect');
+    
+    var activePlayers = gameState.players.filter(function(p) { return !p.isCaught && !p.reachedEnd; });
+    
+    userSelect.innerHTML = '<option value="">选择使用者</option>' + 
+        activePlayers.map(function(p) { return '<option value="' + p.id + '">' + escapeHtml(p.name) + '</option>'; }).join('');
+    
+    targetSelect.innerHTML = '<option value="">选择目标玩家</option>' + 
+        activePlayers.map(function(p) { return '<option value="' + p.id + '">' + escapeHtml(p.name) + '</option>'; }).join('');
+    
+    hunterTargetSelect.innerHTML = '<option value="">选择目标玩家</option>' + 
+        activePlayers.map(function(p) { return '<option value="' + p.id + '">' + escapeHtml(p.name) + '</option>'; }).join('');
+    
+    updatePlayerCardsDisplay();
+}
+
+function updatePlayerCardsDisplay() {
+    var userId = parseInt(document.getElementById('playerUserSelect').value);
+    var display = document.getElementById('playerCardsDisplay');
+    
+    if (isNaN(userId)) {
+        display.textContent = '请先选择使用者';
+        return;
+    }
+    
+    var player = gameState.players.find(function(p) { return p.id === userId; });
+    if (!player) {
+        display.textContent = '玩家不存在';
+        return;
+    }
+    
+    if (player.cards.length === 0) {
+        display.textContent = '该玩家暂无卡牌';
+    } else {
+        var cardNames = player.cards.map(function(c) { return PLAYER_CARDS[c] ? PLAYER_CARDS[c].name : '未知卡牌'; });
+        display.textContent = '当前卡牌: ' + cardNames.join('、');
+    }
+}
+
+function nextTurn() {
+    if (gameState.gameEnded) return;
+    if (gameState.phase !== 'idle') return;
+    
+    if (gameState.currentRound > 0 && gameState.currentRound % 3 === 0) {
+        var activePlayers = gameState.players.filter(function(p) { return !p.isCaught && !p.reachedEnd; });
+        if (activePlayers.length > 0) {
+            gameState.phase = 'quiz';
+            gameState.phaseData = {
+                quizQueue: activePlayers.slice(),
+                quizIndex: 0,
+                cardChooseQueue: [],
+                cardChooseIndex: 0,
+                advanceAfter: true
+            };
+            showQuizForCurrent();
+            return;
+        }
+    }
+    
+    doAdvanceTurn();
+}
+
+function doAdvanceTurn() {
+    gameState.phase = 'idle';
+    gameState.phaseData = null;
+    saveToHistory();
+    
+    gameState.hunter.previousLocation = gameState.hunter.currentLocation;
+    gameState.players.forEach(function(player) {
+        player.previousLocation = player.currentLocation;
+    });
+    
+    gameState.currentRound++;
+    gameState.hunter.gold++;
+    
+    addLog('system', '第' + gameState.currentRound + '回合开始，抓捕者获得1金币');
+    
+    gameState.players.forEach(function(player) {
+        addLog('move', player.name + '在第' + gameState.currentRound + '回合在' + (player.currentLocation || '未知'));
+    });
+    addLog('move', '抓捕者在第' + gameState.currentRound + '回合在' + gameState.hunter.currentLocation);
+    
+    gameState.players.forEach(function(player) {
+        if (player.isCaught || player.reachedEnd) return;
+        if (player.isFrozen) {
+            player.frozenRounds--;
+            if (player.frozenRounds <= 0) {
+                player.isFrozen = false;
+                addLog('system', player.name + '解冻了');
+            }
+        }
+        if (player.bombTimer) {
+            player.bombTimer--;
+            if (player.bombTimer <= 0) {
+                player.isCaught = true;
+                addLog('caught', player.name + '的炸弹爆炸，被淘汰！');
+            }
+        }
+        if (player.isMining) {
+            player.miningRounds--;
+            if (player.miningRounds <= 0) {
+                resolveMining(player);
+            }
+        }
+    });
+    
+    gameState.traps = gameState.traps.filter(function(t) { return t.rounds > 1; }).map(function(t) { return { city: t.city, rounds: t.rounds - 1 }; });
+    
+    checkBombRemoval();
+    
+    gameState.players.forEach(function(player) {
+        if (!player.isCaught && !player.reachedEnd) {
+            checkCaught(player);
+        }
+    });
+    
+    checkGameEnd();
+    render();
+}
+
+function checkBombRemoval() {
+    var bombCarriers = gameState.players.filter(function(p) {
+        return !p.isCaught && !p.reachedEnd && p.bombTimer;
+    });
+    
+    for (var i = 0; i < bombCarriers.length; i++) {
+        for (var j = i + 1; j < bombCarriers.length; j++) {
+            if (bombCarriers[i].currentLocation === bombCarriers[j].currentLocation) {
+                bombCarriers[i].bombTimer = null;
+                bombCarriers[j].bombTimer = null;
+                addLog('skill', bombCarriers[i].name + '与' + bombCarriers[j].name + '会师，成功解除炸弹！');
+            }
+        }
+    }
+    
+    bombCarriers.forEach(function(player) {
+        if (player.bombTimer && SPECIAL_CITIES.indexOf(player.currentLocation) >= 0) {
+            player.bombTimer = null;
+            addLog('skill', player.name + '到达' + player.currentLocation + '，成功解除炸弹！');
+        }
+    });
+}
+
+function showQuizForCurrent() {
+    if (gameState.phase !== 'quiz' || !gameState.phaseData) return;
+    var data = gameState.phaseData;
+    
+    if (data.quizIndex >= data.quizQueue.length) {
+        finishAllQuiz();
+        return;
+    }
+    
+    var player = data.quizQueue[data.quizIndex];
+    document.getElementById('quizPlayerInfo').innerHTML =
+        '第 <span id="quizRound">' + gameState.currentRound + '</span> 回合答题<br>' +
+        '<strong style="color: var(--accent-blue); font-size: 18px;">' + escapeHtml(player.name) + '</strong> 是否答对？';
+    document.getElementById('quizModal').classList.add('show');
+}
+
+function finishAllQuiz() {
+    document.getElementById('quizModal').classList.remove('show');
+    
+    var data = gameState.phaseData;
+    if (data.cardChooseQueue.length > 0) {
+        gameState.phase = 'cardChoose';
+        data.cardChooseIndex = 0;
+        showCardChooseForCurrent();
+    } else {
+        if (data.advanceAfter) {
+            doAdvanceTurn();
+        } else {
+            gameState.phase = 'idle';
+            gameState.phaseData = null;
+            render();
+        }
+    }
+}
+
+function handleQuizResult(correct) {
+    if (gameState.phase !== 'quiz' || !gameState.phaseData) return;
+    var data = gameState.phaseData;
+    
+    if (data.quizIndex >= data.quizQueue.length) return;
+    
+    var player = data.quizQueue[data.quizIndex];
+    
+    if (correct) {
+        var isFullChooseRound = gameState.anyoneEnteredEndRegion && gameState.currentRound % 3 === 0;
+        if (isFullChooseRound) {
+            addLog('quiz', player.name + '答题正确！获得3选1卡牌奖励');
+            var options = [];
+            while (options.length < 3) {
+                var cardId = Math.floor(Math.random() * 7) + 1;
+                if (options.indexOf(cardId) < 0) options.push(cardId);
+            }
+            data.cardChooseQueue.push({ playerId: player.id, options: options });
+        } else {
+            addLog('quiz', player.name + '答题正确！随机获得1张技能卡');
+            var cardId = Math.floor(Math.random() * 7) + 1;
+            player.cards.push(cardId);
+            addLog('move', player.name + '获得了' + PLAYER_CARDS[cardId].name);
+        }
+    } else {
+        addLog('quiz', player.name + '答题错误，没有奖励');
+    }
+    
+    data.quizIndex++;
+    showQuizForCurrent();
+}
+
+function closeQuizModal() {
+    document.getElementById('quizModal').classList.remove('show');
+    if (gameState.phase === 'quiz') {
+        gameState.phase = 'idle';
+        gameState.phaseData = null;
+    }
+}
+
+function showCardChooseForCurrent() {
+    if (gameState.phase !== 'cardChoose' || !gameState.phaseData) return;
+    var data = gameState.phaseData;
+    
+    if (data.cardChooseIndex >= data.cardChooseQueue.length) {
+        finishAllCardChoose();
+        return;
+    }
+    
+    var item = data.cardChooseQueue[data.cardChooseIndex];
+    var player = gameState.players.find(function(p) { return p.id === item.playerId; });
+    
+    if (!player) {
+        data.cardChooseIndex++;
+        showCardChooseForCurrent();
+        return;
+    }
+    
+    var info = document.getElementById('cardChooserInfo');
+    info.innerHTML = '<strong style="color: var(--accent-blue);">' + escapeHtml(player.name) + '</strong> 请选择一张卡牌加入卡组：';
+    var list = document.getElementById('cardChooserList');
+    var html = '';
+    item.options.forEach(function(cardId) {
+        var card = PLAYER_CARDS[cardId];
+        html += '<div class="save-slot" data-cardid="' + cardId + '">';
+        html += '<div class="save-info"><span class="save-name">' + escapeHtml(card.name) + '</span></div>';
+        html += '<div class="save-meta">' + escapeHtml(card.description) + '</div>';
+        html += '</div>';
+    });
+    list.innerHTML = html;
+    list.querySelectorAll('.save-slot').forEach(function(div) {
+        div.addEventListener('click', function() {
+            var cardId = parseInt(div.getAttribute('data-cardid'));
+            handleCardChooseResult(cardId);
+        });
+    });
+    document.getElementById('cardChooserModal').classList.add('show');
+}
+
+function finishAllCardChoose() {
+    document.getElementById('cardChooserModal').classList.remove('show');
+    
+    var data = gameState.phaseData;
+    var shouldAdvance = data && data.advanceAfter;
+    
+    if (shouldAdvance) {
+        doAdvanceTurn();
+    } else {
+        gameState.phase = 'idle';
+        gameState.phaseData = null;
+        render();
+    }
+}
+
+function handleCardChooseResult(cardId) {
+    if (gameState.phase !== 'cardChoose' || !gameState.phaseData) return;
+    var data = gameState.phaseData;
+    
+    if (data.cardChooseIndex >= data.cardChooseQueue.length) return;
+    
+    var item = data.cardChooseQueue[data.cardChooseIndex];
+    var player = gameState.players.find(function(p) { return p.id === item.playerId; });
+    
+    if (player) {
+        player.cards.push(cardId);
+        addLog('move', player.name + '选择了' + PLAYER_CARDS[cardId].name);
+    }
+    
+    data.cardChooseIndex++;
+    showCardChooseForCurrent();
+}
+
+function closeCardChooser() {
+    document.getElementById('cardChooserModal').classList.remove('show');
+    if (gameState.phase === 'cardChoose' && gameState.phaseData) {
+        var data = gameState.phaseData;
+        if (data.cardChooseIndex < data.cardChooseQueue.length) {
+            data.cardChooseIndex++;
+            if (data.cardChooseIndex >= data.cardChooseQueue.length) {
+                finishAllCardChoose();
+            } else {
+                showCardChooseForCurrent();
+            }
+        }
+    }
+    currentCardChooserPlayer = null;
+}
+
+function startMining(playerId) {
+    var player = gameState.players.find(function(p) { return p.id === playerId; });
+    if (!player) return;
+    if (player.isCaught || player.reachedEnd) { alert('该玩家无法挖矿'); return; }
+    if (player.isMining) { alert('该玩家正在挖矿中'); return; }
+    
+    player.isMining = true;
+    player.miningRounds = 3;
+    addLog('system', player.name + '开始挖矿，需要3回合');
+    render();
+}
+
+function stopMining(playerId) {
+    var player = gameState.players.find(function(p) { return p.id === playerId; });
+    if (!player) return;
+    if (!player.isMining) return;
+    
+    player.isMining = false;
+    player.miningRounds = 0;
+    addLog('system', player.name + '停止挖矿');
+    render();
+}
+
+function resolveMining(player) {
+    player.isMining = false;
+    player.miningRounds = 0;
+    
+    var endRegion = gameState.endRegion;
+    var currentRegion = getRegionOfCity(player.currentLocation);
+    var isInEndRegion = (currentRegion === endRegion);
+    
+    var success = isInEndRegion ? true : (Math.random() < 0.6);
+    
+    if (success) {
+        player.treasureCount++;
+        player.score++;
+        addLog('system', '***' + player.name + '挖矿成功！获得宝藏！***');
+    } else {
+        addLog('system', player.name + '挖矿失败，没有找到宝藏');
+    }
+}
+
+function getRegionOfCity(city) {
+    for (var region in REGIONS) {
+        if (REGIONS[region].indexOf(city) >= 0) {
+            return region;
+        }
+    }
+    return '';
+}
+
+function checkEndRegionEntry(city) {
+    if (gameState.anyoneEnteredEndRegion) return;
+    var cityRegion = getRegionOfCity(city);
+    if (cityRegion === gameState.endRegion) {
+        gameState.anyoneEnteredEndRegion = true;
+        addLog('system', '有人进入了终点大区，答题奖励升级为三选一！');
+    }
+}
+
+var currentCardChooserPlayer = null;
+var currentSelectingPlayer = null;
+var currentSkillUsePlayer = null;
+var currentSkillUseId = null;
+
+function showCitySelector(playerId) {
+    currentSelectingPlayer = playerId;
+    document.getElementById('citySelectModal').classList.add('show');
+    renderCityList();
+}
+
+function closeCitySelectModal() {
+    document.getElementById('citySelectModal').classList.remove('show');
+    currentSelectingPlayer = null;
+    currentSkillUsePlayer = null;
+    currentSkillUseId = null;
+}
+
+function renderCityList() {
+    var list = document.getElementById('cityList');
+    var search = document.getElementById('citySearch').value.toLowerCase();
+    var cities = [];
+    Object.values(REGIONS).forEach(function(rc) { cities = cities.concat(rc); });
+    var filtered = cities.filter(function(c) { return c.toLowerCase().indexOf(search) >= 0; });
+    var html = '';
+    for (var i = 0; i < filtered.length; i++) {
+        var city = filtered[i];
+        var isForbidden = gameState.forbiddenCities.indexOf(city) >= 0;
+        var player = null;
+        if (currentSelectingPlayer !== null) {
+            player = gameState.players.find(function(p) { return p.id === currentSelectingPlayer; });
+        }
+        var isVisited = player && player.visitedLocations.indexOf(city) >= 0;
+        var disabled = isForbidden || isVisited;
+        var style = 'cursor:' + (disabled ? 'not-allowed' : 'pointer') + ';opacity:' + (disabled ? '0.5' : '1') + ';';
+        html += '<div class="log-item" style="' + style + '" data-city="' + escapeHtml(city) + '">' + escapeHtml(city) + (isForbidden ? ' (禁区)' : '') + (isVisited ? ' (已访问)' : '') + '</div>';
+    }
+    list.innerHTML = html;
+    list.querySelectorAll('.log-item').forEach(function(div) {
+        div.addEventListener('click', function() {
+            var city = div.getAttribute('data-city');
+            selectCity(city);
+        });
+    });
+}
+
+function selectCity(city) {
+    if (currentSelectingPlayer !== null) {
+        var player = gameState.players.find(function(p) { return p.id === currentSelectingPlayer; });
+        if (!player) return;
+        if (gameState.forbiddenCities.indexOf(city) >= 0) { alert('该城市是禁区，无法进入'); return; }
+        if (player.visitedLocations.indexOf(city) >= 0) { alert('已访问过该城市，无法再次前往'); return; }
+        
+        player.currentLocation = city;
+        player.visitedLocations.push(city);
+        addLog('move', player.name + '移动到了' + city);
+        
+        if (city === player.endPoint) {
+            player.reachedEnd = true;
+            player.score += 3;
+            addLog('arrival', '***' + player.name + '已到达终点！***');
+        }
+        
+        checkTrap(player);
+        checkCaught(player);
+        closeCitySelectModal();
+        checkGameEnd();
+        render();
+    } else if (currentSkillUsePlayer !== null) {
+        var player2 = gameState.players.find(function(p) { return p.id === currentSkillUsePlayer; });
+        if (!player2) { currentSkillUsePlayer = null; currentSkillUseId = null; return; }
+        
+        if (gameState.forbiddenCities.indexOf(city) >= 0) { alert('该城市是禁区，无法前往'); return; }
+        if (player2.visitedLocations.indexOf(city) >= 0) { alert('已访问过该城市'); return; }
+        
+        var snapshot = {
+            type: 'player',
+            skillId: currentSkillUseId,
+            playerId: currentSkillUsePlayer,
+            playerCardsBefore: player2.cards.slice(),
+            playerLocationBefore: player2.currentLocation,
+            playerVisitedBefore: player2.visitedLocations.slice(),
+            playersBefore: JSON.parse(JSON.stringify(gameState.players))
+        };
+        
+        player2.cards = player2.cards.filter(function(c) { return c !== currentSkillUseId; });
+        addLog('skill', player2.name + '使用了' + PLAYER_CARDS[currentSkillUseId].name);
+        
+        player2.currentLocation = city;
+        player2.visitedLocations.push(city);
+        addLog('move', player2.name + '使用' + PLAYER_CARDS[currentSkillUseId].name + '移动到了' + city);
+        
+        checkEndRegionEntry(city);
+        
+        if (city === player2.endPoint) {
+            player2.reachedEnd = true;
+            player2.score += 3;
+            addLog('arrival', '***' + player2.name + '已到达终点！***');
+        }
+        
+        checkTrap(player2);
+        checkCaught(player2);
+        
+        gameState.skillLog.push(snapshot);
+        document.getElementById('playerSkillSelect').value = '';
+        document.getElementById('playerTargetSelect').value = '';
+        updatePlayerSkillInfo();
+        
+        currentSkillUsePlayer = null;
+        currentSkillUseId = null;
+        closeCitySelectModal();
+        checkGameEnd();
+        render();
+    }
+}
+
+function checkTrap(player) {
+    var trap = gameState.traps.find(function(t) { return t.city === player.currentLocation; });
+    if (trap) {
+        player.isCaught = true;
+        addLog('caught', player.name + '本轮位置(' + player.currentLocation + ')与陷阱重合，被淘汰！');
+    }
+}
+
+function checkCaught(player) {
+    if (player.currentLocation === gameState.hunter.currentLocation) {
+        player.isCaught = true;
+        addLog('caught', player.name + '本轮位置与抓捕者重合，被抓获！');
+    }
+}
+
+function addCardToPlayer(playerId, count) {
+    var player = gameState.players.find(function(p) { return p.id === playerId; });
+    if (!player) return;
+    count = count || 1;
+    for (var i = 0; i < count; i++) {
+        var cardId = Math.floor(Math.random() * 7) + 1;
+        player.cards.push(cardId);
+        addLog('move', player.name + '添加了' + PLAYER_CARDS[cardId].name);
+    }
+    render();
+}
+
+var currentCardChooserPlayer = null;
+
+function showCardChooser(playerId) {
+    currentCardChooserPlayer = playerId;
+    var player = gameState.players.find(function(p) { return p.id === playerId; });
+    if (!player) return;
+    var info = document.getElementById('cardChooserInfo');
+    info.textContent = '为 ' + player.name + ' 选择要添加的卡牌：';
+    var list = document.getElementById('cardChooserList');
+    var html = '';
+    for (var i = 1; i <= 7; i++) {
+        var card = PLAYER_CARDS[i];
+        html += '<div class="save-slot" data-cardid="' + i + '">';
+        html += '<div class="save-info"><span class="save-name">' + escapeHtml(card.name) + '</span></div>';
+        html += '<div class="save-meta">' + escapeHtml(card.description) + '</div>';
+        html += '</div>';
+    }
+    list.innerHTML = html;
+    list.querySelectorAll('.save-slot').forEach(function(div) {
+        div.addEventListener('click', function() {
+            var cardId = parseInt(div.getAttribute('data-cardid'));
+            chooseCardForPlayer(cardId);
+        });
+    });
+    document.getElementById('cardChooserModal').classList.add('show');
+}
+
+function chooseCardForPlayer(cardId) {
+    if (currentCardChooserPlayer === null) return;
+    var player = gameState.players.find(function(p) { return p.id === currentCardChooserPlayer; });
+    if (!player) return;
+    player.cards.push(cardId);
+    addLog('move', player.name + '添加了' + PLAYER_CARDS[cardId].name);
+    closeCardChooser();
+    render();
+}
+
+function useCard(playerId, cardIndex) {
+    var player = gameState.players.find(function(p) { return p.id === playerId; });
+    if (!player || player.isCaught || player.reachedEnd) return;
+    if (cardIndex < 0 || cardIndex >= player.cards.length) return;
+    var cardId = player.cards[cardIndex];
+    player.cards.splice(cardIndex, 1);
+    addLog('skill', player.name + '使用了' + PLAYER_CARDS[cardId].name);
+    
+    if (cardId === 2) {
+        if (player.visitedLocations.length >= 2) {
+            var prev = player.visitedLocations[player.visitedLocations.length - 2];
+            player.currentLocation = prev;
+            addLog('move', player.name + '使用撤退卡回到了' + prev);
+        }
+    } else if (cardId === 5) {
+        addLog('skill', player.name + '使用双倍卡，可以多移动一次');
+    } else if (cardId === 7) {
+        var currentCity = player.currentLocation;
+        player.visitedLocations = [currentCity];
+        player.previousLocation = currentCity;
+        addLog('skill', player.name + '使用清除卡清除了所有已访问城市的痕迹，可以重新访问任何城市了');
+    }
+    
+    checkTrap(player);
+    checkCaught(player);
+    checkGameEnd();
+    render();
+}
+
+function updatePlayerSkillInfo() {
+    var skillId = parseInt(document.getElementById('playerSkillSelect').value);
+    var userId = parseInt(document.getElementById('playerUserSelect').value);
+    var info = document.getElementById('playerSkillInfo');
+    var targetSelect = document.getElementById('playerTargetSelect');
+    var targetLabel = document.getElementById('playerTargetLabel');
+    var cityInput = document.getElementById('playerCityInput');
+    var citySelect = document.getElementById('playerCitySelect');
+    
+    if (!skillId) {
+        info.textContent = '请选择技能卡查看详情';
+        targetSelect.style.display = 'block';
+        cityInput.style.display = 'none';
+        citySelect.style.display = 'none';
+        targetLabel.textContent = '目标玩家';
+        return;
+    }
+    info.textContent = PLAYER_CARDS[skillId].description;
+    
+    if (skillId === 1 || skillId === 6) {
+        targetSelect.style.display = 'none';
+        cityInput.style.display = 'block';
+        citySelect.style.display = 'block';
+        targetLabel.textContent = '目标城市';
+        targetLabel.style.cursor = 'default';
+        targetLabel.style.color = 'var(--text-secondary)';
+        targetLabel.style.textDecoration = 'none';
+        targetSelect.innerHTML = '<option value="">选择目标玩家</option>';
+        cityInput.value = '';
+        
+        var player = null;
+        if (!isNaN(userId)) {
+            player = gameState.players.find(function(p) { return p.id === userId; });
+        }
+        
+        citySelect.innerHTML = '<option value="">选择目标城市</option>';
+        if (player) {
+            var locationToUse = player.previousLocation && player.previousLocation !== player.currentLocation ? player.previousLocation : player.currentLocation;
+            var reachable = [];
+            if (skillId === 1) {
+                reachable = getFerryReachableCities(locationToUse);
+            } else {
+                reachable = getTeleportReachableCities(locationToUse);
+            }
+            reachable = reachable.filter(function(c) {
+                return gameState.forbiddenCities.indexOf(c) < 0 && player.visitedLocations.indexOf(c) < 0;
+            });
+            if (reachable.length === 0) {
+                citySelect.innerHTML = '<option value="">' + (skillId === 1 ? '当前城市没有可达港口' : '当前城市没有可传送城市') + '</option>';
+            } else {
+                reachable.sort().forEach(function(city) {
+                    citySelect.innerHTML += '<option value="' + escapeHtml(city) + '">' + escapeHtml(city) + '</option>';
+                });
+            }
+        }
+    } else {
+        targetSelect.style.display = 'block';
+        cityInput.style.display = 'none';
+        citySelect.style.display = 'none';
+        targetLabel.textContent = '目标玩家';
+        targetLabel.style.cursor = 'default';
+        targetLabel.style.color = 'var(--text-secondary)';
+        targetLabel.style.textDecoration = 'none';
+        cityInput.value = '';
+    }
+}
+
+function updateHunterSkillInfo() {
+    var skillId = parseInt(document.getElementById('hunterSkillSelect').value);
+    var info = document.getElementById('hunterSkillInfo');
+    var targetSelect = document.getElementById('hunterTargetSelect');
+    var targetLabel = document.getElementById('hunterTargetLabel');
+    var cityInput = document.getElementById('hunterCityInput');
+    var provinceSelect = document.getElementById('hunterProvinceSelect');
+    
+    if (!skillId) {
+        info.textContent = '请选择技能查看详情';
+        return;
+    }
+    info.textContent = HUNTER_SKILLS[skillId].description;
+    
+    // 设立禁区(2)和布置陷阱(7)需要输入城市
+    if (skillId === 2 || skillId === 7) {
+        targetSelect.style.display = 'none';
+        cityInput.style.display = 'block';
+        provinceSelect.style.display = 'none';
+        document.getElementById('hunterNewEndSelect').style.display = 'block';
+        targetLabel.textContent = '目标城市';
+        targetSelect.innerHTML = '<option value="">选择目标玩家</option>';
+        cityInput.value = '';
+        cityInput.placeholder = '或输入城市名称...';
+        var citySelect = document.getElementById('hunterNewEndSelect');
+        citySelect.innerHTML = '<option value="">选择目标城市</option>';
+        var allCities = [];
+        Object.values(REGIONS).forEach(function(regionCities) {
+            regionCities.forEach(function(city) {
+                allCities.push(city);
+            });
+        });
+        allCities.sort().forEach(function(city) {
+            citySelect.innerHTML += '<option value="' + escapeHtml(city) + '">' + escapeHtml(city) + '</option>';
+        });
+    } else if (skillId === 5) {
+        // 封锁宝藏需要选择省份
+        targetSelect.style.display = 'none';
+        cityInput.style.display = 'none';
+        provinceSelect.style.display = 'block';
+        targetLabel.textContent = '目标省份';
+        provinceSelect.value = '';
+    } else if (skillId === 11) {
+        // 终点篡改需要选择目标玩家和新终点城市
+        targetSelect.style.display = 'block';
+        cityInput.style.display = 'none';
+        provinceSelect.style.display = 'none';
+        document.getElementById('hunterNewEndSelect').style.display = 'block';
+        targetLabel.textContent = '目标玩家';
+        cityInput.value = '';
+        var newEndSelect = document.getElementById('hunterNewEndSelect');
+        newEndSelect.innerHTML = '<option value="">选择新终点城市</option>';
+        var hunterRegion = getRegionOfCity(gameState.hunter.currentLocation);
+        if (hunterRegion && REGIONS[hunterRegion]) {
+            REGIONS[hunterRegion].forEach(function(city) {
+                newEndSelect.innerHTML += '<option value="' + escapeHtml(city) + '">' + escapeHtml(city) + '</option>';
+            });
+        }
+    } else if (skillId === 8) {
+        // 瞬间转移需要选择目标城市（所在大区的非禁区地级）
+        targetSelect.style.display = 'none';
+        cityInput.style.display = 'block';
+        provinceSelect.style.display = 'none';
+        document.getElementById('hunterNewEndSelect').style.display = 'block';
+        document.getElementById('hunterTargetSelect2').style.display = 'none';
+        targetLabel.textContent = '目标城市';
+        cityInput.value = '';
+        cityInput.placeholder = '或输入城市名称...';
+        var teleportSelect = document.getElementById('hunterNewEndSelect');
+        teleportSelect.innerHTML = '<option value="">选择目标城市</option>';
+        var allCities = [];
+        Object.values(REGIONS).forEach(function(regionCities) {
+            regionCities.forEach(function(city) {
+                if (gameState.forbiddenCities.indexOf(city) < 0) {
+                    allCities.push(city);
+                }
+            });
+        });
+        allCities.sort().forEach(function(city) {
+            teleportSelect.innerHTML += '<option value="' + escapeHtml(city) + '">' + escapeHtml(city) + '</option>';
+        });
+    } else if (skillId === 12) {
+        // 放置炸弹需要选择两个目标玩家
+        targetSelect.style.display = 'block';
+        document.getElementById('hunterTargetSelect2').style.display = 'block';
+        cityInput.style.display = 'none';
+        provinceSelect.style.display = 'none';
+        document.getElementById('hunterNewEndSelect').style.display = 'none';
+        targetLabel.textContent = '目标玩家';
+        cityInput.value = '';
+        var activePlayers = gameState.players.filter(function(p) { return !p.isCaught && !p.reachedEnd; });
+        var targetSelect2 = document.getElementById('hunterTargetSelect2');
+        targetSelect.innerHTML = '<option value="">选择第一个目标玩家</option>' +
+            activePlayers.map(function(p) { return '<option value="' + p.id + '">' + escapeHtml(p.name) + '</option>'; }).join('');
+        targetSelect2.innerHTML = '<option value="">选择第二个目标玩家</option>' +
+            activePlayers.map(function(p) { return '<option value="' + p.id + '">' + escapeHtml(p.name) + '</option>'; }).join('');
+    } else {
+        targetSelect.style.display = 'block';
+        document.getElementById('hunterTargetSelect2').style.display = 'none';
+        cityInput.style.display = 'none';
+        provinceSelect.style.display = 'none';
+        document.getElementById('hunterNewEndSelect').style.display = 'none';
+        targetLabel.textContent = '目标玩家';
+        cityInput.value = '';
+    }
+}
+
+function usePlayerSkill() {
+    var userId = parseInt(document.getElementById('playerUserSelect').value);
+    var skillId = parseInt(document.getElementById('playerSkillSelect').value);
+    var targetId = parseInt(document.getElementById('playerTargetSelect').value);
+    
+    if (isNaN(userId)) { alert('请选择使用者'); return; }
+    if (!skillId) { alert('请选择技能卡'); return; }
+    
+    var player = gameState.players.find(function(p) { return p.id === userId; });
+    if (!player || player.isCaught || player.reachedEnd) { alert('玩家不可用'); return; }
+    if (player.cards.indexOf(skillId) < 0) { alert('该玩家没有此技能卡'); return; }
+    
+    if (skillId === 1 || skillId === 6) {
+        var city = document.getElementById('playerCitySelect').value;
+        if (!city) {
+            city = document.getElementById('playerCityInput').value.trim();
+        }
+        if (!city) { alert('请选择或输入目标城市'); return; }
+        
+        var locationToUse = player.previousLocation && player.previousLocation !== player.currentLocation ? player.previousLocation : player.currentLocation;
+        var reachable = [];
+        if (skillId === 1) {
+            reachable = getFerryReachableCities(locationToUse);
+        } else {
+            reachable = getTeleportReachableCities(locationToUse);
+        }
+        
+        if (reachable.indexOf(city) < 0) {
+            alert('该城市无法通过此技能到达');
+            return;
+        }
+        
+        if (gameState.forbiddenCities.indexOf(city) >= 0) {
+            alert('该城市是禁区，无法前往');
+            return;
+        }
+        
+        if (player.visitedLocations.indexOf(city) >= 0) {
+            alert('已访问过该城市');
+            return;
+        }
+        
+        var snapshot = {
+            type: 'player',
+            skillId: skillId,
+            playerId: userId,
+            playerCardsBefore: player.cards.slice(),
+            playerLocationBefore: player.currentLocation,
+            playerVisitedBefore: player.visitedLocations.slice(),
+            playersBefore: JSON.parse(JSON.stringify(gameState.players))
+        };
+        
+        player.cards = player.cards.filter(function(c) { return c !== skillId; });
+        addLog('skill', player.name + '使用了' + PLAYER_CARDS[skillId].name);
+        
+        player.previousLocation = player.currentLocation;
+        player.currentLocation = city;
+        player.visitedLocations.push(city);
+        addLog('move', player.name + '使用' + PLAYER_CARDS[skillId].name + '移动到了' + city);
+        
+        checkEndRegionEntry(city);
+        
+        if (city === player.endPoint) {
+            player.reachedEnd = true;
+            player.score += 3;
+            addLog('arrival', '***' + player.name + '已到达终点！***');
+        }
+        
+        checkTrap(player);
+        checkCaught(player);
+        
+        gameState.skillLog.push(snapshot);
+        document.getElementById('playerSkillSelect').value = '';
+        document.getElementById('playerTargetSelect').value = '';
+        document.getElementById('playerCityInput').value = '';
+        document.getElementById('playerCitySelect').value = '';
+        updatePlayerSkillInfo();
+        checkGameEnd();
+        render();
+        return;
+    }
+    
+    var snapshot = {
+        type: 'player',
+        skillId: skillId,
+        playerId: userId,
+        playerCardsBefore: player.cards.slice(),
+        playerLocationBefore: player.currentLocation,
+        playerVisitedBefore: player.visitedLocations.slice(),
+        playersBefore: JSON.parse(JSON.stringify(gameState.players))
+    };
+    
+    player.cards = player.cards.filter(function(c) { return c !== skillId; });
+    addLog('skill', player.name + '使用了' + PLAYER_CARDS[skillId].name);
+    
+    if (skillId === 3 && !isNaN(targetId)) {
+        var target = gameState.players.find(function(p) { return p.id === targetId; });
+        if (target) addLog('skill', '透视结果：' + target.name + '的终点是' + target.endPoint);
+    } else if (skillId === 4 && !isNaN(targetId)) {
+        var target2 = gameState.players.find(function(p) { return p.id === targetId; });
+        if (!target2 || target2.isCaught || target2.reachedEnd) {
+            alert('目标玩家不可用');
+            player.cards.push(skillId);
+            return;
+        }
+        if (target2.cards.indexOf(skillId) < 0) {
+            alert('目标玩家没有互通卡，无法建立互通');
+            player.cards.push(skillId);
+            return;
+        }
+        target2.cards = target2.cards.filter(function(c) { return c !== skillId; });
+        gameState.linkState = { player1Id: userId, player2Id: targetId };
+        addLog('skill', player.name + '与' + target2.name + '使用互通卡建立互通，可以互换位置');
+    }
+    
+    gameState.skillLog.push(snapshot);
+    document.getElementById('playerSkillSelect').value = '';
+    document.getElementById('playerTargetSelect').value = '';
+    document.getElementById('playerCityInput').value = '';
+    document.getElementById('playerCitySelect').value = '';
+    updatePlayerSkillInfo();
+    checkGameEnd();
+    render();
+}
+
+function useHunterSkill() {
+    var skillId = parseInt(document.getElementById('hunterSkillSelect').value);
+    var targetId = parseInt(document.getElementById('hunterTargetSelect').value);
+    
+    if (!skillId) { alert('请选择技能'); return; }
+    var skill = HUNTER_SKILLS[skillId];
+    if (gameState.hunter.gold < skill.cost) { alert('金币不足！'); return; }
+    
+    // 记录当前状态快照用于撤销
+    var snapshot = {
+        type: 'hunter',
+        skillId: skillId,
+        goldSpent: skill.cost,
+        players: JSON.parse(JSON.stringify(gameState.players)),
+        hunterGoldBefore: gameState.hunter.gold,
+        forbiddenCitiesBefore: gameState.forbiddenCities.slice(),
+        trapsBefore: JSON.parse(JSON.stringify(gameState.traps)),
+        hunterForbiddenCitiesBefore: gameState.hunter.forbiddenCities ? gameState.hunter.forbiddenCities.slice() : []
+    };
+    
+    gameState.hunter.gold -= skill.cost;
+    addLog('skill', '抓捕者使用' + skill.name + '，消耗' + skill.cost + '金币');
+    
+    if (skillId === 1) {
+        var aps = gameState.players.filter(function(p) { return !p.isCaught && !p.reachedEnd; });
+        if (aps.length > 0) {
+            var rp = aps[Math.floor(Math.random() * aps.length)];
+            addLog('skill', '发现' + rp.name + '在' + rp.currentLocation);
+        }
+    } else if (skillId === 2) {
+        var city = document.getElementById('hunterNewEndSelect').value;
+        if (!city) {
+            city = document.getElementById('hunterCityInput').value.trim();
+        }
+        if (!city) { alert('请选择或输入要设立禁区的城市'); gameState.hunter.gold += skill.cost; return; }
+        if (FORBIDDEN_CITIES.indexOf(city) < 0) {
+            gameState.forbiddenCities = [city];
+            addLog('skill', '设立禁区：' + city);
+        } else {
+            alert('该城市不能设立禁区');
+            gameState.hunter.gold += skill.cost;
+            return;
+        }
+    } else if (skillId === 4) {
+        if (!isNaN(targetId)) {
+            var t = gameState.players.find(function(p) { return p.id === targetId; });
+            if (t) addLog('skill', '得知' + t.name + '的终点是' + t.endPoint);
+        }
+    } else if (skillId === 5) {
+        var province = document.getElementById('hunterProvinceSelect').value;
+        if (!province) { alert('请选择目标省份'); gameState.hunter.gold += skill.cost; return; }
+        addLog('skill', '封锁宝藏：' + province + '，玩家无法在此省挖矿');
+    } else if (skillId === 6) {
+        if (!isNaN(targetId)) {
+            var t2 = gameState.players.find(function(p) { return p.id === targetId; });
+            if (t2) {
+                t2.isFrozen = true;
+                t2.frozenRounds = 3;
+                addLog('skill', t2.name + '被冻结3回合');
+            }
+        }
+    } else if (skillId === 7) {
+        var trapCity = document.getElementById('hunterNewEndSelect').value;
+        if (!trapCity) {
+            trapCity = document.getElementById('hunterCityInput').value.trim();
+        }
+        if (!trapCity) { alert('请选择或输入要布置陷阱的城市'); gameState.hunter.gold += skill.cost; return; }
+        var hasEnd = gameState.players.some(function(p) { return p.endPoint === trapCity; });
+        if (hasEnd) {
+            alert('不能在玩家终点布置陷阱');
+            gameState.hunter.gold += skill.cost;
+            return;
+        } else {
+            gameState.traps.push({ city: trapCity, rounds: 3 });
+            addLog('skill', '在' + trapCity + '布置了陷阱（持续3回合）');
+        }
+    } else if (skillId === 8) {
+        // 瞬间转移
+        var teleportCity = document.getElementById('hunterNewEndSelect').value;
+        if (!teleportCity) {
+            teleportCity = document.getElementById('hunterCityInput').value.trim();
+        }
+        if (!teleportCity) { alert('请选择或输入目标城市'); gameState.hunter.gold += skill.cost; return; }
+        var hunterRegion = getRegionOfCity(gameState.hunter.currentLocation);
+        if (hunterRegion && REGIONS[hunterRegion] && REGIONS[hunterRegion].indexOf(teleportCity) < 0) {
+            alert('目标城市不在抓捕者所在大区');
+            gameState.hunter.gold += skill.cost;
+            return;
+        }
+        if (gameState.forbiddenCities.indexOf(teleportCity) >= 0) {
+            alert('目标城市是禁区，无法转移');
+            gameState.hunter.gold += skill.cost;
+            return;
+        }
+        gameState.hunter.previousLocation = gameState.hunter.currentLocation;
+        gameState.hunter.currentLocation = teleportCity;
+        addLog('skill', '抓捕者瞬间转移到了' + teleportCity);
+    } else if (skillId === 9) {
+        gameState.players.forEach(function(player) {
+            if (player.isCaught || player.reachedEnd || player.isFrozen) return;
+            if (player.visitedLocations.length >= 3) {
+                var old = player.visitedLocations[player.visitedLocations.length - 3];
+                player.currentLocation = old;
+                addLog('move', player.name + '被强制退回' + old);
+                checkEndRegionEntry(old);
+                checkCaught(player);
+            }
+        });
+    } else if (skillId === 11) {
+        // 终点篡改
+        if (isNaN(targetId)) { alert('请选择目标玩家'); gameState.hunter.gold += skill.cost; return; }
+        var targetPlayer = gameState.players.find(function(p) { return p.id === targetId; });
+        if (!targetPlayer) { alert('目标玩家不存在'); gameState.hunter.gold += skill.cost; return; }
+        var newEnd = document.getElementById('hunterNewEndSelect').value;
+        if (!newEnd) { alert('请选择新终点城市'); gameState.hunter.gold += skill.cost; return; }
+        var oldEnd = targetPlayer.endPoint;
+        targetPlayer.endPoint = newEnd;
+        addLog('skill', '将' + targetPlayer.name + '的终点从' + oldEnd + '修改为' + newEnd);
+        if (!gameState.hunter.forbiddenCities) { gameState.hunter.forbiddenCities = []; }
+        gameState.hunter.forbiddenCities.push(newEnd);
+        addLog('skill', '抓捕者无法进入' + newEnd);
+    } else if (skillId === 12) {
+        var targetId1 = parseInt(document.getElementById('hunterTargetSelect').value);
+        var targetId2 = parseInt(document.getElementById('hunterTargetSelect2').value);
+        if (isNaN(targetId1)) { alert('请选择第一个目标玩家'); gameState.hunter.gold += skill.cost; return; }
+        if (isNaN(targetId2)) { alert('请选择第二个目标玩家'); gameState.hunter.gold += skill.cost; return; }
+        if (targetId1 === targetId2) { alert('两个目标玩家不能相同'); gameState.hunter.gold += skill.cost; return; }
+        
+        var targetPlayer1 = gameState.players.find(function(p) { return p.id === targetId1; });
+        var targetPlayer2 = gameState.players.find(function(p) { return p.id === targetId2; });
+        if (!targetPlayer1 || !targetPlayer2) { alert('目标玩家不存在'); gameState.hunter.gold += skill.cost; return; }
+        
+        targetPlayer1.bombTimer = 5;
+        targetPlayer2.bombTimer = 5;
+        addLog('skill', '给' + targetPlayer1.name + '、' + targetPlayer2.name + '放置了炸弹（5回合后爆炸）');
+    }
+    
+    gameState.skillLog.push(snapshot);
+    document.getElementById('hunterSkillSelect').value = '';
+    document.getElementById('hunterTargetSelect').value = '';
+    document.getElementById('hunterCityInput').value = '';
+    document.getElementById('hunterProvinceSelect').value = '';
+    document.getElementById('hunterNewEndSelect').value = '';
+    updateHunterSkillInfo();
+    checkGameEnd();
+    render();
+}
+
+function undoSkill() {
+    if (gameState.skillLog.length === 0) {
+        alert('没有可撤销的技能使用');
+        return;
+    }
+    
+    var snapshot = gameState.skillLog.pop();
+    
+    if (snapshot.type === 'hunter') {
+        // 恢复抓捕者金币
+        gameState.hunter.gold = snapshot.hunterGoldBefore;
+        // 恢复禁区
+        gameState.forbiddenCities = snapshot.forbiddenCitiesBefore;
+        // 恢复陷阱
+        gameState.traps = snapshot.trapsBefore;
+        // 恢复抓捕者禁区
+        gameState.hunter.forbiddenCities = snapshot.hunterForbiddenCitiesBefore;
+        // 恢复玩家状态
+        snapshot.players.forEach(function(sp, idx) {
+            if (gameState.players[idx]) {
+                Object.keys(sp).forEach(function(key) {
+                    gameState.players[idx][key] = sp[key];
+                });
+            }
+        });
+        addLog('system', '撤销了抓捕者的' + HUNTER_SKILLS[snapshot.skillId].name);
+    } else if (snapshot.type === 'player') {
+        // 恢复玩家状态
+        snapshot.playersBefore.forEach(function(sp, idx) {
+            if (gameState.players[idx]) {
+                Object.keys(sp).forEach(function(key) {
+                    gameState.players[idx][key] = sp[key];
+                });
+            }
+        });
+        var player = gameState.players.find(function(p) { return p.id === snapshot.playerId; });
+        if (player) {
+            addLog('system', '撤销了' + player.name + '使用的' + PLAYER_CARDS[snapshot.skillId].name);
+        }
+    }
+    
+    render();
+}
+
+function checkGameEnd() {
+    var alive = gameState.players.filter(function(p) { return !p.isCaught && !p.reachedEnd; });
+    var caught = gameState.players.filter(function(p) { return p.isCaught; });
+    var arrived = gameState.players.filter(function(p) { return p.reachedEnd; });
+    
+    gameState.players.forEach(function(p) { p.score = 1; });
+    gameState.hunter.score = 1;
+    
+    arrived.forEach(function(p) { p.score += 3; });
+    gameState.hunter.score += caught.length * 4;
+    
+    if (alive.length === 0) {
+        gameState.gameEnded = true;
+        gameState.winner = caught.length > arrived.length ? '抓捕者' : '玩家';
+        addLog('system', '游戏结束！');
+        showFinalScore();
+    }
+}
+
+function showFinalScore() {
+    var html = '<div style="max-height: 400px; overflow-y: auto;">';
+    html += '<h3 style="margin-bottom: 16px; color: var(--accent-yellow);">🏆 最终成绩公布 🏆</h3>';
+    html += '<div style="margin-bottom: 20px; padding: 12px; background-color: var(--bg-tertiary); border-radius: 8px;">';
+    html += '<strong style="font-size: 16px;">胜利方：</strong>' + (gameState.winner === '抓捕者' ? '<span style="color: var(--accent-red);">抓捕者</span>' : '<span style="color: var(--accent-green);">玩家团队</span>');
+    html += '</div>';
+    
+    html += '<h4 style="margin-top: 16px; margin-bottom: 8px;">抓捕者成绩</h4>';
+    html += '<div style="padding: 12px; background-color: var(--bg-tertiary); border-radius: 8px; margin-bottom: 12px;">';
+    html += '<div>💰 金币：' + gameState.hunter.gold + '</div>';
+    html += '<div>🏅 分数：' + gameState.hunter.score + '</div>';
+    html += '<div>📍 路线：' + gameState.hunter.visitedLocations.join(' → ') + '</div>';
+    html += '</div>';
+    
+    html += '<h4 style="margin-top: 16px; margin-bottom: 8px;">玩家成绩</h4>';
+    gameState.players.forEach(function(p) {
+        var status = p.isCaught ? '<span style="color: var(--accent-red);">已被抓获</span>' : 
+                     p.reachedEnd ? '<span style="color: var(--accent-green);">已到达终点</span>' : '进行中';
+        html += '<div style="padding: 12px; background-color: var(--bg-tertiary); border-radius: 8px; margin-bottom: 8px;">';
+        html += '<div style="font-weight: 600; color: var(--accent-blue); margin-bottom: 4px;">' + escapeHtml(p.name) + ' - ' + status + '</div>';
+        html += '<div>🏅 分数：' + p.score + '</div>';
+        html += '<div>💎 挖宝：' + p.treasureCount + '/5</div>';
+        html += '<div>🚩 终点：' + p.endPoint + '</div>';
+        html += '<div>📍 路线：' + p.visitedLocations.join(' → ') + '</div>';
+        html += '</div>';
+    });
+    
+    html += '</div>';
+    
+    document.getElementById('finalScoreContent').innerHTML = html;
+    document.getElementById('finalScoreModal').classList.add('show');
+}
+
+function saveToHistory() {
+    gameState.history = gameState.history.slice(0, gameState.historyIndex + 1);
+    var stateCopy = JSON.parse(JSON.stringify(gameState));
+    stateCopy.history = [];
+    stateCopy.historyIndex = -1;
+    gameState.history.push(stateCopy);
+    gameState.historyIndex++;
+    if (gameState.history.length > 20) {
+        gameState.history.shift();
+        gameState.historyIndex--;
+    }
+}
+
+function undoTurn() {
+    if (gameState.historyIndex <= 0) return;
+    gameState.historyIndex--;
+    var prev = JSON.parse(JSON.stringify(gameState.history[gameState.historyIndex]));
+    Object.keys(prev).forEach(function(key) { gameState[key] = prev[key]; });
+    render();
+}
+
+function redoTurn() {
+    if (gameState.historyIndex >= gameState.history.length - 1) return;
+    gameState.historyIndex++;
+    var next = JSON.parse(JSON.stringify(gameState.history[gameState.historyIndex]));
+    Object.keys(next).forEach(function(key) { gameState[key] = next[key]; });
+    render();
+}
+
+function resetGame() {
+    if (!confirm('确定要重置游戏吗？所有进度将丢失')) return;
+    initGame();
+}
+
+var selectedSaveIndex = -1;
+var selectedLoadIndex = -1;
+
+function saveGame() {
+    document.getElementById('saveModal').classList.add('show');
+    renderSaveSlots();
+}
+
+function closeSaveModal() {
+    document.getElementById('saveModal').classList.remove('show');
+}
+
+function renderSaveSlots() {
+    var slots = document.getElementById('saveSlots');
+    var saves = JSON.parse(localStorage.getItem('gameSaves') || '[]');
+    if (saves.length === 0) { slots.innerHTML = '<span style="color: var(--text-secondary);">暂无存档</span>'; return; }
+    slots.innerHTML = saves.map(function(save, index) {
+        return '<div class="save-slot" data-saveidx="' + index + '"><div class="save-info"><span class="save-name">' + escapeHtml(save.name) + '</span><span class="save-date">' + escapeHtml(save.date) + '</span></div><div class="save-meta">第' + save.state.currentRound + '回合 | ' + save.state.players.length + '人</div></div>';
+    }).join('');
+    slots.querySelectorAll('.save-slot').forEach(function(div) {
+        div.addEventListener('click', function() {
+            selectedSaveIndex = parseInt(div.getAttribute('data-saveidx'));
+            slots.querySelectorAll('.save-slot').forEach(function(d) { d.style.borderColor = 'var(--border-color)'; });
+            div.style.borderColor = 'var(--accent-blue)';
+        });
+    });
+}
+
+function confirmSave() {
+    var name = document.getElementById('saveName').value || ('存档 ' + new Date().toLocaleDateString());
+    var saveData = { name: name, date: new Date().toLocaleString(), state: JSON.parse(JSON.stringify(gameState)) };
+    var saves = JSON.parse(localStorage.getItem('gameSaves') || '[]');
+    if (selectedSaveIndex >= 0) saves[selectedSaveIndex] = saveData; else saves.push(saveData);
+    localStorage.setItem('gameSaves', JSON.stringify(saves));
+    alert('存档成功！');
+    closeSaveModal();
+    document.getElementById('saveName').value = '';
+    selectedSaveIndex = -1;
+}
+
+function loadGame() {
+    document.getElementById('loadModal').classList.add('show');
+    renderLoadSlots();
+}
+
+function closeLoadModal() {
+    document.getElementById('loadModal').classList.remove('show');
+}
+
+function closeFinalScoreModal() {
+    document.getElementById('finalScoreModal').classList.remove('show');
+}
+
+function renderLoadSlots() {
+    var slots = document.getElementById('loadSlots');
+    var saves = JSON.parse(localStorage.getItem('gameSaves') || '[]');
+    if (saves.length === 0) { slots.innerHTML = '<span style="color: var(--text-secondary);">暂无存档</span>'; return; }
+    slots.innerHTML = saves.map(function(save, index) {
+        return '<div class="save-slot" data-loadidx="' + index + '"><div class="save-info"><span class="save-name">' + escapeHtml(save.name) + '</span><span class="save-date">' + escapeHtml(save.date) + '</span></div><div class="save-meta">第' + save.state.currentRound + '回合 | ' + save.state.players.length + '人</div></div>';
+    }).join('');
+    slots.querySelectorAll('.save-slot').forEach(function(div) {
+        div.addEventListener('click', function() {
+            selectedLoadIndex = parseInt(div.getAttribute('data-loadidx'));
+            slots.querySelectorAll('.save-slot').forEach(function(d) { d.style.borderColor = 'var(--border-color)'; });
+            div.style.borderColor = 'var(--accent-blue)';
+        });
+    });
+}
+
+function confirmLoad() {
+    if (selectedLoadIndex < 0) { alert('请选择一个存档'); return; }
+    var saves = JSON.parse(localStorage.getItem('gameSaves') || '[]');
+    var saveData = saves[selectedLoadIndex];
+    Object.keys(saveData.state).forEach(function(key) { gameState[key] = saveData.state[key]; });
+    alert('读取成功！');
+    closeLoadModal();
+    selectedLoadIndex = -1;
+    render();
+}
+
+function bindEvents() {
+    document.getElementById('btnNextTurn').addEventListener('click', nextTurn);
+    document.getElementById('btnShowQuiz').addEventListener('click', function() {
+        if (gameState.phase !== 'idle') return;
+        var activePlayers = gameState.players.filter(function(p) { return !p.isCaught && !p.reachedEnd; });
+        if (activePlayers.length === 0) {
+            alert('当前没有可参与答题的玩家');
+            return;
+        }
+        gameState.phase = 'quiz';
+        gameState.phaseData = {
+            quizQueue: activePlayers.slice(),
+            quizIndex: 0,
+            cardChooseQueue: [],
+            cardChooseIndex: 0,
+            advanceAfter: false
+        };
+        showQuizForCurrent();
+    });
+    document.getElementById('btnReset').addEventListener('click', resetGame);
+    document.getElementById('btnSave').addEventListener('click', saveGame);
+    document.getElementById('btnLoad').addEventListener('click', loadGame);
+    document.getElementById('btnUndo').addEventListener('click', undoTurn);
+    document.getElementById('btnRedo').addEventListener('click', redoTurn);
+    document.getElementById('btnUndoSkill').addEventListener('click', undoSkill);
+    document.getElementById('totalPlayers').addEventListener('change', initGame);
+    document.getElementById('endRegion').addEventListener('change', initGame);
+    document.getElementById('hunterName').addEventListener('change', function() { gameState.hunter.name = document.getElementById('hunterName').value; render(); });
+    document.getElementById('hunterGoldInput').addEventListener('change', function() { gameState.hunter.gold = parseInt(document.getElementById('hunterGoldInput').value) || 0; });
+    document.getElementById('hunterPrevious').addEventListener('change', function() { gameState.hunter.previousLocation = document.getElementById('hunterPrevious').value; });
+    document.getElementById('playerUserSelect').addEventListener('change', function() { updatePlayerCardsDisplay(); updatePlayerSkillInfo(); });
+    document.getElementById('playerSkillSelect').addEventListener('change', updatePlayerSkillInfo);
+    document.getElementById('hunterSkillSelect').addEventListener('change', updateHunterSkillInfo);
+    document.getElementById('btnUsePlayerSkill').addEventListener('click', usePlayerSkill);
+    document.getElementById('btnUseHunterSkill').addEventListener('click', useHunterSkill);
+    document.getElementById('quizCorrect').addEventListener('click', function() { handleQuizResult(true); });
+    document.getElementById('quizWrong').addEventListener('click', function() { handleQuizResult(false); });
+    document.getElementById('btnCloseQuiz').addEventListener('click', closeQuizModal);
+    document.getElementById('btnCloseCardChooser').addEventListener('click', closeCardChooser);
+    document.getElementById('btnCloseSave').addEventListener('click', closeSaveModal);
+    document.getElementById('btnConfirmSave').addEventListener('click', confirmSave);
+    document.getElementById('btnCloseLoad').addEventListener('click', closeLoadModal);
+    document.getElementById('btnConfirmLoad').addEventListener('click', confirmLoad);
+    document.getElementById('btnCloseFinalScore').addEventListener('click', closeFinalScoreModal);
+    document.getElementById('btnSwapPosition').addEventListener('click', swapPosition);
+    document.getElementById('btnCancelLink').addEventListener('click', cancelLink);
+    document.getElementById('btnCloseCitySelect').addEventListener('click', closeCitySelectModal);
+    document.getElementById('btnCloseAdjacentCity').addEventListener('click', closeAdjacentCityModal);
+    document.getElementById('citySearch').addEventListener('input', renderCityList);
+}
+
+bindEvents();
+initGame();
+</script>
+</body>
+</html>
